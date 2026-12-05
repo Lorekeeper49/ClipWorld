@@ -16,6 +16,8 @@ npm run dev            # development, with hot reload
 
 Needs Node.js 22 or newer. ffmpeg comes from [FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds) (static GPL build) for Windows x64 and Linux x64/arm64, pinned to one build in `scripts/ffmpeg-build.json` so every release can carry that build's source code. `node scripts/fetch-ffmpeg.mjs --update` moves the pin to FFmpeg-Builds' newest build of the newest stable FFmpeg; the build scripts then download it the next time they run.
 
+FFmpeg-Builds makes no macOS builds, so ClipWorld builds its own for Apple silicon and Intel Macs: the same FFmpeg commit, with the same versions of x264, x265, libvpx, SVT-AV1, dav1d and Rubber Band, all linked in statically (`scripts/ffmpeg-macos.sh`, versions pinned in `scripts/ffmpeg-macos.json`). The **ffmpeg for macOS** GitHub workflow (`.github/workflows/ffmpeg-macos.yml`) builds them on GitHub's Macs and puts them, with their complete source code, on a pre-release of this repository named in `ffmpeg-macos.json`. After it has run, `node scripts/fetch-ffmpeg.mjs --pin-macos` records their checksums, and `fetch-ffmpeg` downloads them on a Mac like any other system's. Run the workflow again (with a new `release` name) whenever `ffmpeg-macos.json` changes.
+
 ### Windows
 
 `build.bat` builds `dist\win-unpacked\ClipWorld.exe` and starts it. `build.bat nolaunch` only builds, and `build.bat installer` makes the installer (bundles ffmpeg, registers `.vcws` files). The npm equivalents are `npm run package:dir` and `npm run package`. Before building, it checks that no program still has the last build open (Windows can't replace an open file) and names any that do, such as a running ClipWorld, an editor or OneDrive still uploading it.
@@ -30,6 +32,16 @@ bash build.sh appimage   # ClipWorld-<version>.AppImage and clipworld-<version>.
 
 The npm equivalents are `npm run package:linux:dir` and `npm run package:linux`. Build Linux packages on Linux: Windows drops the files' execute permission and cannot make AppImages, so the Linux scripts refuse to run there. Fonts come from `fontconfig`, and hardware encoding (NVENC) is used when the NVIDIA driver supports it. On distributions that block unprivileged sandboxes (e.g. Ubuntu 24.04), an AppImage may need `--no-sandbox` to start; the `.tar.gz` build avoids that.
 
+### macOS
+
+```bash
+npm install
+npm run fetch-ffmpeg
+npm run package:mac      # ClipWorld-<version>-mac-<arch>.dmg and .zip in dist/
+```
+
+Needs macOS 12 or later and Xcode's command line tools. The app is ad-hoc signed, not signed with a paid Apple Developer certificate, so macOS warns the first time it's opened (see [Tips and fixing problems](DOCUMENTATION.md#tips-and-fixing-problems) in the User Guide). On a Mac, Ctrl in a shortcut means ⌘ and the labels show ⌘, and the macOS menu bar carries the Edit menu that copy and paste in text fields go through. Transcription isn't available on Intel Macs, because ONNX Runtime, which runs the models, has no build for them.
+
 ### Releasing (from Windows)
 
 `release.bat` builds every download for a GitHub release into `release\v<version>\`: the Windows installer, a Windows portable zip, a Linux x64 `.tar.gz` (written with correct Linux file permissions, so it works even though it is built on Windows) and `SHA256SUMS.txt`. The version comes from `package.json`.
@@ -37,6 +49,7 @@ The npm equivalents are `npm run package:linux:dir` and `npm run package:linux`.
 - `release.bat arm64` also builds a Linux arm64 `.tar.gz`.
 - `release.bat publish` also creates a **draft** GitHub release for tag `v<version>`, with the files attached and `release-notes\v<version>.md` as its text. It needs the GitHub CLI (`gh`), logged in. It refuses to run with uncommitted or unpushed changes, or if that release already exists. Publish the draft on GitHub once you've checked it.
 - `release.bat notest` skips the automated tests.
+- **macOS:** Windows can't build Mac apps, so `release.bat publish` also starts the **ClipWorld for macOS** GitHub workflow (`.github/workflows/release-macos.yml`). On GitHub's Macs (Apple silicon and Intel) it runs the type check, the tests and the smoke test, builds `ClipWorld-<version>-mac-arm64.dmg`/`.zip` and the same for x64, and attaches them to the draft with their ffmpeg's source code (`ffmpeg-macos-<build>-source.tar`), adding them to `SHA256SUMS.txt`. It takes about half an hour. `release.bat publish nomac` leaves the Mac version out. Started by hand from the Actions tab with no tag, the workflow only builds and tests.
 - **ffmpeg's source code:** the GPL asks that the complete source code of the bundled ffmpeg comes with every release. `release.bat publish` starts the **ffmpeg source code** GitHub workflow (`.github/workflows/ffmpeg-source.yml`), which attaches it to the draft as `ffmpeg-source-<build>.tar` (split into `.part00`, `.part01`… when it's over GitHub's file size limit). It holds FFmpeg, every library built into it and the FFmpeg-Builds scripts that built it (`scripts/ffmpeg-source.sh`). Publish the draft only once it has appeared: the first time for a new ffmpeg build takes up to an hour; after that, the archive is copied from the earlier release. If you upload a release by hand, run the workflow for its tag from the Actions tab.
 
 ## Workspace
@@ -91,7 +104,7 @@ npm run test:e2e  # launches the app and drives import → split → stretch →
                   # transcription and translation, and a sweep for untranslated text in every language
 ```
 
-The transcription tests use the downloaded models: set `CW_MODEL_DIR` to a folder holding them, or let them use ClipWorld's own (`%APPDATA%\ClipWorld\models`, `~/.config/ClipWorld/models`). Without the models those tests are skipped. The test recordings in `tests/fixtures` were made with the Windows text-to-speech voices.
+The transcription tests use the downloaded models: set `CW_MODEL_DIR` to a folder holding them, or let them use ClipWorld's own (`%APPDATA%\ClipWorld\models`, `~/.config/ClipWorld/models`, `~/Library/Application Support/ClipWorld/models`). Without the models those tests are skipped. The test recordings in `tests/fixtures` were made with the Windows text-to-speech voices.
 
 ## License
 

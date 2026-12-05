@@ -24,7 +24,7 @@ import type { Caps } from '@shared/filtergraph'
 import { defaultExportSettings } from '@shared/formats'
 import type { SpeechModelsInfo, SpeechPrepareReply } from '@shared/ipc'
 import type { Project } from '@shared/model'
-import { type HeardChunk, MODEL_FILES, SPEECH_MODELS, type SpeechUnit, TRANSLATION_MODEL, speechProject } from '@shared/speech'
+import { type HeardChunk, MODEL_FILES, SPEECH_MODELS, type SpeechUnit, TRANSLATION_MODEL, speechProject, speechSupportedOn } from '@shared/speech'
 import { runExport } from './export'
 import { ffmpeg } from './ffmpeg'
 import { t } from '@shared/i18n'
@@ -83,6 +83,8 @@ function removePartialDownloads(dir = modelsDir()): void {
 
 function startWorker(): UtilityProcess {
   if (worker) return worker
+  // The window never offers it here, but plugins or old settings could still ask.
+  if (!speechSupportedOn(process.platform, process.arch)) throw new Error(t('speech.unsupported'))
   // No speech process is running, so nothing is downloading.
   removePartialDownloads()
   const w = utilityProcess.fork(join(__dirname, 'speechWorker.js'), [], { serviceName: 'ClipWorld speech', stdio: 'pipe' })

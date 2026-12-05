@@ -37,8 +37,8 @@ import { TMP, frameColor, setupFfmpeg } from './helpers'
 
 const ROOT = join(__dirname, '..')
 const EXAMPLES = join(ROOT, 'plugins', 'examples')
-/** The Node.js inside Electron, as the app runs plugins (it runs TypeScript directly). */
-const ELECTRON = join(ROOT, 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'electron.exe' : 'electron')
+/** The Node.js inside Electron, as the app runs plugins (it runs TypeScript directly). path.txt says where it is on this system. */
+const ELECTRON = join(ROOT, 'node_modules', 'electron', 'dist', readFileSync(join(ROOT, 'node_modules', 'electron', 'path.txt'), 'utf8').trim())
 const NODE = { cmd: ELECTRON, env: { ELECTRON_RUN_AS_NODE: '1' } }
 const hasLua = interpreterCandidates('lua', process.platform).some((c) => spawnSync(c[0], [...c.slice(1), '-v']).status === 0)
 

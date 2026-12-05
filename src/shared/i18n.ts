@@ -139,9 +139,25 @@ export function currentLanguage(): string {
   return i18n.language
 }
 
+/** Whether this is a Mac, where messages name the Command and Option keys instead of Ctrl and Alt. */
+let macKeys =
+  typeof navigator !== 'undefined' && typeof navigator.platform === 'string' && navigator.platform
+    ? /Mac/i.test(navigator.platform)
+    : typeof process !== 'undefined' && process.platform === 'darwin'
+
+/** Turns the key names in a message into a Mac's: "Ctrl+Z" becomes "⌘Z", "Alt+drag" "⌥+drag". */
+export const macKeyNames = (text: string): string =>
+  text.replace(/\bCtrl\+(?=[A-Z0-9](?![\p{L}\p{N}]))/gu, '⌘').replace(/\bCtrl\b/g, '⌘').replace(/\bAlt\b/g, '⌥')
+
+/** For tests: messages as on a Mac, or not. */
+export function setMacKeys(on: boolean): void {
+  macKeys = on
+}
+
 /** Looks up a message. Missing keys show the key itself, which the tests catch. */
 export function t(key: string, options?: TOptions): string {
-  return i18n.t(key, options as never) as unknown as string
+  const text = i18n.t(key, options as never) as unknown as string
+  return macKeys ? macKeyNames(text) : text
 }
 
 /** Whether a message exists (in the current language or in English). */

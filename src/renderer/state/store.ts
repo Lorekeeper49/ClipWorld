@@ -100,6 +100,8 @@ export interface State {
   pluginForm: PluginForm | null
   /** Automatic transcription or translation in progress, and any question it is asking. */
   speech: SpeechJob | null
+  /** Whether transcription and translation can run here (not on Intel Macs). */
+  speechSupported: boolean
   /** A voiceover being recorded: getting the microphone ready, recording, or saving the take. */
   voiceover: { phase: 'starting' | 'recording' | 'saving'; startedAt: number; level: number } | null
 }
@@ -137,6 +139,7 @@ export const useStore = create<State>(() => ({
   plugins: null,
   pluginForm: null,
   speech: null,
+  speechSupported: true,
   voiceover: null,
   easeTarget: null
 }))

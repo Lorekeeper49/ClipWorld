@@ -18,7 +18,7 @@
 import { useEffect, useState } from 'react'
 import { Btn } from '../components/ui'
 import { useT } from '../i18n'
-import { SHORTCUTS, acceleratorFromEvent, bindingFor, resetBindings, setBinding, shortcutLabel } from '../state/shortcuts'
+import { SHORTCUTS, acceleratorFromEvent, bindingFor, resetBindings, setBinding, shortcutLabel, showKeys } from '../state/shortcuts'
 import { useStore } from '../state/store'
 
 /** The keyboard shortcut list (Settings ▸ Keyboard shortcuts). `onCapture` reports while it waits for keys. */
@@ -44,7 +44,7 @@ export function ShortcutsEditor({ onCapture }: { onCapture?: (capturing: boolean
       if (other) {
         // The key moves to the new action; the old one is left unassigned.
         setBinding(other.id, '')
-        setConflict(t('shortcuts.conflict', { keys: acc, action: shortcutLabel(other.id) }))
+        setConflict(t('shortcuts.conflict', { keys: showKeys(acc), action: shortcutLabel(other.id) }))
       } else {
         setConflict(null)
       }
@@ -74,9 +74,9 @@ export function ShortcutsEditor({ onCapture }: { onCapture?: (capturing: boolean
                 <div className="shortcut-row" key={s.id} data-testid="shortcut-row" data-shortcut-id={s.id}>
                   <span>{shortcutLabel(s.id)}</span>
                   <button type="button" className={`kbd${capturing === s.id ? ' capturing' : ''}`} onClick={() => setCapturing(s.id)}>
-                    {capturing === s.id ? t('shortcuts.press') : binding || t('shortcuts.none')}
+                    {capturing === s.id ? t('shortcuts.press') : showKeys(binding) || t('shortcuts.none')}
                   </button>
-                  <Btn small icon="reset" title={t('shortcuts.resetTo', { keys: s.default })} disabled={!changed} onClick={() => setBinding(s.id, null)} />
+                  <Btn small icon="reset" title={t('shortcuts.resetTo', { keys: showKeys(s.default) })} disabled={!changed} onClick={() => setBinding(s.id, null)} />
                 </div>
               )
             })}

@@ -354,6 +354,7 @@ ClipWorld can listen to your clips and write the subtitles for you.
 - **When auto-translation isn't available:** a few languages can't be auto-translated. If you pick one of them for the track, the Subtitles window says so under the language. If a clip needs a translation that isn't available, ClipWorld tells you and asks whether to put in the transcription in the spoken language instead, or skip that clip.
 - **The first time**, ClipWorld asks before downloading the speech model from Hugging Face (about 250 MB, depending on the quality chosen in [Settings](#settings)). After that it works without the internet. Your sound never leaves your computer.
 - It's quickest with **Fast** quality. **Most accurate** is best for difficult recordings, but much slower.
+- **On a Mac with an Intel processor**, automatic transcription and translation aren't available: the engine they run on only works on Apple silicon (M1 and later). The buttons are greyed out and say so. Everything else in ClipWorld works the same.
 
 **Translating a track**
 
@@ -655,6 +656,8 @@ All your preferences are in one place: **Edit ▸ Settings…** or **Ctrl+,** (C
 - **Help:** About ClipWorld.
 - **♥ Donate** (next to Help): opens ClipWorld's Ko-fi page in your web browser, if you'd like to support its development. It's entirely optional: every feature is free either way.
 
+On a Mac, these menus are in ClipWorld's window too. The menu bar at the top of the screen has the usual **ClipWorld** menu (About, Hide, Quit), plus **Edit** and **Window**.
+
 ## Keyboard shortcuts
 
 Every shortcut can be changed in **Edit ▸ Settings… ▸ Keyboard shortcuts** (or **Edit ▸ Keyboard shortcuts…**): click a shortcut, then press the new keys. Escape cancels without changing it. These are the defaults:
@@ -689,6 +692,8 @@ Every shortcut can be changed in **Edit ▸ Settings… ▸ Keyboard shortcuts**
 
 Shortcuts don't fire while you're typing in a text box, so typing "T" in a subtitle doesn't add a text clip.
 
+**On a Mac**, press **⌘ (Command)** wherever this table says Ctrl, and **⌥ (Option)** for Alt. ClipWorld shows the shortcuts with the Mac's symbols, such as **⌘S** and **⇧⌘E**. Two defaults are different: **Redo** is **⇧⌘Z**, and **Delete** is the **delete** key (⌫).
+
 While a voiceover is recording, **Space** stops the recording instead of pausing.
 
 ## Language
@@ -721,6 +726,18 @@ Want to help translate ClipWorld into your language? See [TRANSLATING.md](TRANSL
 **Windows warns about the app the first time.**
 
 - ClipWorld isn't code-signed yet, so Windows SmartScreen may show a warning. Click **More info ▸ Run anyway**.
+
+**A Mac won't open it the first time.**
+
+ClipWorld isn't signed with an Apple Developer certificate yet, so macOS can't check who made it and stops it the first time. To install and open it:
+
+1. Open the `.dmg` file and drag **ClipWorld** into **Applications**. Use `ClipWorld-…-mac-arm64.dmg` on a Mac with Apple silicon (M1 and later) and `…-mac-x64.dmg` on a Mac with an Intel processor. The Apple menu ▸ **About This Mac** says which.
+2. Open ClipWorld from Applications. macOS says it can't verify it: click **Done** (or **Cancel**).
+3. Open **System Settings ▸ Privacy & Security**, scroll down to the message about ClipWorld, click **Open Anyway** and confirm with your password.
+
+On macOS 14 and earlier, you can instead right-click (or Control-click) ClipWorld in Applications, choose **Open**, then **Open** again. Either way, you only need to do this once.
+
+The first time you record a voiceover, macOS also asks whether ClipWorld may use the microphone. If you said no, allow it in **System Settings ▸ Privacy & Security ▸ Microphone**.
 
 **On Linux, it won't start and mentions a "sandbox".**
 

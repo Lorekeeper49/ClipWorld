@@ -28,8 +28,11 @@ rem   release.bat arm64      also build ClipWorld-<version>-linux-arm64.tar.gz
 rem   release.bat publish    build, then create a DRAFT GitHub release v<version> with the files and
 rem                          release-notes\v<version>.md (needs the GitHub CLI "gh", logged in; you publish
 rem                          the draft yourself on GitHub after checking it). It also starts the GitHub
-rem                          workflow that attaches the bundled ffmpeg's complete source code to the
-rem                          draft (.github\workflows\ffmpeg-source.yml), as the GPL asks.
+rem                          workflows that attach the bundled ffmpeg's complete source code to the
+rem                          draft (.github\workflows\ffmpeg-source.yml), as the GPL asks, and that build,
+rem                          test and attach the macOS version on GitHub's Macs
+rem                          (.github\workflows\release-macos.yml).
+rem   release.bat nomac      with publish: leave the macOS version out
 rem   release.bat notest     skip the automated tests
 rem Options can be combined, e.g.  release.bat arm64 publish
 rem The version comes from package.json.
@@ -37,10 +40,12 @@ rem The version comes from package.json.
 set "ARM64=0"
 set "PUBLISH=0"
 set "NOTEST=0"
+set "MAC=1"
 for %%A in (%*) do (
   if /I "%%~A"=="arm64" set "ARM64=1"
   if /I "%%~A"=="publish" set "PUBLISH=1"
   if /I "%%~A"=="notest" set "NOTEST=1"
+  if /I "%%~A"=="nomac" set "MAC=0"
 )
 
 where node >nul 2>nul || ( echo Node.js was not found. Install it from https://nodejs.org and run this again. & goto :fail )
@@ -67,6 +72,10 @@ if "%PUBLISH%"=="1" (
   if not defined PUSHED ( echo This commit has not been pushed to GitHub. Run "git push" first. & goto :fail )
   gh release view %TAG% >nul 2>nul && ( echo A GitHub release %TAG% already exists. Bump "version" in package.json first. & goto :fail )
   gh workflow view ffmpeg-source.yml >nul 2>nul || ( echo The "ffmpeg source code" workflow is not on GitHub yet. Push .github\workflows\ffmpeg-source.yml first. & goto :fail )
+  if "!MAC!"=="1" (
+    gh workflow view release-macos.yml >nul 2>nul || ( echo The "ClipWorld for macOS" workflow is not on GitHub yet. Push .github\workflows\release-macos.yml first, or add "nomac". & goto :fail )
+    node -e "process.exit(require('./scripts/ffmpeg-macos.json').files.source ? 0 : 1)" || ( echo The macOS ffmpeg is not pinned yet. Run the "ffmpeg for macOS" workflow on GitHub, then: node scripts\fetch-ffmpeg.mjs --pin-macos & goto :fail )
+  )
 )
 
 if not exist node_modules (
@@ -130,6 +139,14 @@ if "%PUBLISH%"=="1" (
   echo GitHub Actions is now attaching the complete source code of the bundled ffmpeg to the draft,
   echo as ffmpeg-source-*.tar. The GPL asks for it to be there, so publish the draft only once it has
   echo appeared. For a new ffmpeg build this can take an hour. To follow it, run:  gh run watch
+  if "!MAC!"=="1" (
+    echo.
+    echo === Building the macOS version on GitHub's Macs ===
+    gh workflow run release-macos.yml -f tag=%TAG% -f commit=!COMMIT! || goto :fail
+    echo GitHub Actions is now building and testing ClipWorld for macOS, then attaching its .dmg and .zip
+    echo files, the source code of its ffmpeg and their checksums to the draft. That takes about half an
+    echo hour. Publish the draft once they are there too.
+  )
   echo.
   echo Draft created. Review it on GitHub and press "Publish release" when ready:
   gh release view %TAG% --web
@@ -141,7 +158,8 @@ if "%PUBLISH%"=="0" (
   echo To upload them yourself, create a release for tag %TAG% on GitHub and attach every file in that folder,
   echo or run:  release.bat publish
   echo Either way, the release also needs the bundled ffmpeg's source code: on GitHub, open Actions,
-  echo choose "ffmpeg source code" and run it for tag %TAG%.
+  echo choose "ffmpeg source code" and run it for tag %TAG%. For the macOS version, also run
+  echo "ClipWorld for macOS" there for tag %TAG%: it builds it on GitHub's Macs and attaches it.
 )
 explorer "%OUT%"
 goto :end

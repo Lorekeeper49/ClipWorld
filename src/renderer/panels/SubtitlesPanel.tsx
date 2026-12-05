@@ -32,7 +32,7 @@ import {
   timelineTimeOf, trackTimeAt, updateCueAction
 } from '../state/actions'
 import { t, tx, useT } from '../i18n'
-import { bindingFor } from '../state/shortcuts'
+import { keysFor } from '../state/shortcuts'
 import { transcribeSelectedAction, translateProblem, translateTrackAction } from '../state/speech'
 import { get, set, useStore } from '../state/store'
 
@@ -193,18 +193,21 @@ function languageOptions(current: string): { value: string; label: string }[] {
 function SpeechRow({ track, translating, onTranslate }: { track: SubtitleTrack; translating: boolean; onTranslate: () => void }) {
   const units = useStore((s) => speechUnits(s.project, s.selection).length)
   const busy = useStore((s) => !!s.speech)
-  const note = track.language === 'und'
-    ? t('speech.undHint')
-    : translationAvailable(track.language) ? null : t('speech.noTranslationFor', { language: subtitleLanguageName(track.language) })
+  const supported = useStore((s) => s.speechSupported)
+  const note = !supported
+    ? t('speech.unsupported')
+    : track.language === 'und'
+      ? t('speech.undHint')
+      : translationAvailable(track.language) ? null : t('speech.noTranslationFor', { language: subtitleLanguageName(track.language) })
   return (
     <>
       <div className="sub-row">
-        <Btn small icon="mic" disabled={!units || busy} testId="subtitle-transcribe" onClick={() => void transcribeSelectedAction()}
-          title={units ? t('speech.transcribeHint', { count: units }) : t('speech.selectClips')}>
+        <Btn small icon="mic" disabled={!supported || !units || busy} testId="subtitle-transcribe" onClick={() => void transcribeSelectedAction()}
+          title={!supported ? t('speech.unsupported') : units ? t('speech.transcribeHint', { count: units }) : t('speech.selectClips')}>
           {t('speech.transcribe')}
         </Btn>
-        <Btn small icon="globe" active={translating} disabled={!track.cues.length || busy} testId="subtitle-translate" onClick={onTranslate}
-          title={t('speech.translateHint')}>
+        <Btn small icon="globe" active={translating} disabled={!supported || !track.cues.length || busy} testId="subtitle-translate" onClick={onTranslate}
+          title={supported ? t('speech.translateHint') : t('speech.unsupported')}>
           {t('speech.translate')}
         </Btn>
       </div>
@@ -417,7 +420,7 @@ function CueList({ track }: { track: SubtitleTrack }) {
     <div className="cue-scroll" ref={scrollRef} onScroll={(e) => setScroll((e.target as HTMLDivElement).scrollTop)} data-testid="cue-list">
       {cues.length === 0 ? (
         <div className="empty small">
-          <p className="dim">{tx('subtitles.emptyList', { keys: <b>{bindingFor('subtitles.add')}</b>, add: <b>{t('subtitles.add')}</b> })}</p>
+          <p className="dim">{tx('subtitles.emptyList', { keys: <b>{keysFor('subtitles.add')}</b>, add: <b>{t('subtitles.add')}</b> })}</p>
         </div>
       ) : (
         <div style={{ height: cues.length * ROW_H, position: 'relative' }}>
@@ -444,6 +447,7 @@ export function SubtitlesPanel() {
   const [exporting, setExporting] = useState(false)
   const [translating, setTranslating] = useState(false)
   const canTranscribe = useStore((s) => speechUnits(s.project, s.selection).length > 0)
+  const speechSupported = useStore((s) => s.speechSupported)
   useStore((s) => s.settings.shortcuts)
 
   useEffect(() => {
@@ -463,8 +467,8 @@ export function SubtitlesPanel() {
           <div className="empty-actions">
             <Btn primary icon="plus" onClick={() => newSubtitleTrackAction()} testId="subtitle-create">{t('subtitles.newTrack')}</Btn>
             <ImportMenu />
-            <Btn icon="mic" disabled={!canTranscribe} testId="subtitle-transcribe" onClick={() => void transcribeSelectedAction()}
-              title={canTranscribe ? undefined : t('speech.selectClips')}>
+            <Btn icon="mic" disabled={!canTranscribe || !speechSupported} testId="subtitle-transcribe" onClick={() => void transcribeSelectedAction()}
+              title={!speechSupported ? t('speech.unsupported') : canTranscribe ? undefined : t('speech.selectClips')}>
               {t('speech.transcribe')}
             </Btn>
           </div>
@@ -500,9 +504,9 @@ export function SubtitlesPanel() {
       <div className="cue-toolbar">
         <span className="cue-count">{t('subtitles.count', { count: track.cues.length })}</span>
         <span className="toolbar-spacer" />
-        <Btn small icon="plus" primary onClick={() => void addCueAction()} title={t('subtitles.addHint', { keys: bindingFor('subtitles.add') })} testId="cue-add">{t('subtitles.add')}</Btn>
-        <Btn small onClick={() => setCueEdgeAction('start')} title={t('subtitles.setStartHint', { keys: bindingFor('subtitles.setStart') })}>{t('subtitles.setStart')}</Btn>
-        <Btn small onClick={() => setCueEdgeAction('end')} title={t('subtitles.setEndHint', { keys: bindingFor('subtitles.setEnd') })}>{t('subtitles.setEnd')}</Btn>
+        <Btn small icon="plus" primary onClick={() => void addCueAction()} title={t('subtitles.addHint', { keys: keysFor('subtitles.add') })} testId="cue-add">{t('subtitles.add')}</Btn>
+        <Btn small onClick={() => setCueEdgeAction('start')} title={t('subtitles.setStartHint', { keys: keysFor('subtitles.setStart') })}>{t('subtitles.setStart')}</Btn>
+        <Btn small onClick={() => setCueEdgeAction('end')} title={t('subtitles.setEndHint', { keys: keysFor('subtitles.setEnd') })}>{t('subtitles.setEnd')}</Btn>
       </div>
       <CueList track={track} />
     </div>

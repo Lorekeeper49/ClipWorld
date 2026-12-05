@@ -1,0 +1,98 @@
+# Copyright (C) 2026 Lorekeeper49
+#
+# This file is part of ClipWorld.
+#
+# ClipWorld is free software: you can redistribute it and/or modify it under the terms of the GNU
+# General Public License as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# ClipWorld is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+# even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with ClipWorld. If not,
+# see <https://www.gnu.org/licenses/>.
+
+# Builds the ffmpeg ClipWorld bundles on macOS (scripts/ffmpeg-macos.sh), for Apple silicon and for
+# Intel Macs, and puts it with its complete source code on a release of this repository named after
+# "release" in scripts/ffmpeg-macos.json, marked as a pre-release so it is not taken for a ClipWorld
+# version. Run it from the Actions tab whenever scripts/ffmpeg-macos.json changes, then record the
+# files it made with:  node scripts/fetch-ffmpeg.mjs --pin-macos
+name: ffmpeg for macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build tools
+        run: brew install nasm meson ninja pkgconf
+      - name: Build ffmpeg
+        run: bash scripts/ffmpeg-macos.sh build "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-${{ matrix.arch }}
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Put the source together
+        run: bash scripts/ffmpeg-macos.sh source "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-source
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+
+  publish:
+    needs: [build, source]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/out
+          merge-multiple: true
+      - name: Put it on a release
+        run: |
+          tag="$(node -p "require('./scripts/ffmpeg-macos.json').release")"
+          version="$(node -p "require('./scripts/ffmpeg-macos.json').ffmpegVersion")"
+          cd "$RUNNER_TEMP/out"
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "The release $tag already exists. Change \"release\" in scripts/ffmpeg-macos.json to build again." >&2
+            exit 1
+          fi
+          {
+            echo "FFmpeg $version for macOS 12 or later, built for ClipWorld by scripts/ffmpeg-macos.sh from commit $GITHUB_SHA."
+            echo "This is not a ClipWorld version: ClipWorld's own releases bundle these files."
+            echo
+            echo "- \`$tag-arm64.tar.xz\`: Apple silicon"
+            echo "- \`$tag-x64.tar.xz\`: Intel"
+            echo "- \`$tag-source.tar\`: their complete source code (GNU GPL, version 3)"
+          } > notes.md
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "ffmpeg for macOS ($version)" --notes-file notes.md \
+            ./*.tar.xz ./*.tar SHA256SUMS.txt

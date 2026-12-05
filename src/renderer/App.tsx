@@ -105,7 +105,7 @@ export function App() {
     const cleanups: (() => void)[] = []
     void window.cw.getInfo().then((info) => {
       if (disposed) return
-      set({ settings: info.settings, caps: info.caps, ffmpegVersion: info.ffmpegVersion })
+      set({ settings: info.settings, caps: info.caps, ffmpegVersion: info.ffmpegVersion, speechSupported: info.speechSupported })
       applyLanguage(info.settings.language, info.systemLanguages)
       void loadPresets()
       void loadPlugins()

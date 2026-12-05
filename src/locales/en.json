@@ -1098,6 +1098,7 @@
     "translateHint": "Makes these subtitles in another language, with the same timing",
     "undHint": "No language is set, so clips are written down in the language they are spoken in. Set a language to have other languages translated into it.",
     "noTranslationFor": "Auto-translation isn't available for {{language}}.",
+    "unsupported": "Automatic transcription and translation aren't available on Intel Macs: the engine they run on only works on Apple silicon.",
     "unavailableOption": "{{language}} (no auto-translation)",
     "setLanguageFirst": "Set this track's language first, so it can be translated.",
     "sameLanguage": "Choose a language other than this track’s.",

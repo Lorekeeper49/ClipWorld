@@ -17,11 +17,14 @@
 
 // Keyboard shortcuts: defaults, user overrides (stored in app settings) and the global key handler.
 import { t } from '@shared/i18n'
+import { IS_MAC, showKeys } from '@shared/keys'
 import { player } from '../engine/player'
 import * as a from './actions'
 import { get, patchSettings, set } from './store'
 import { showPanel } from '../layout/dock'
 import { pluginCommandName } from './plugins'
+
+export { IS_MAC, showKeys }
 
 export interface ShortcutDef {
   /** Also the message key of its name: actions.<id>. */
@@ -40,12 +43,13 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'file.export', group: 'File', default: 'Ctrl+Shift+E', run: () => set({ modal: 'export' }) },
 
   { id: 'edit.undo', group: 'Edit', default: 'Ctrl+Z', run: a.undo },
-  { id: 'edit.redo', group: 'Edit', default: 'Ctrl+Y', run: a.redo },
+  { id: 'edit.redo', group: 'Edit', default: IS_MAC ? 'Ctrl+Shift+Z' : 'Ctrl+Y', run: a.redo },
   { id: 'edit.cut', group: 'Edit', default: 'Ctrl+X', run: a.cutAction },
   { id: 'edit.copy', group: 'Edit', default: 'Ctrl+C', run: () => void a.copyAction() },
   { id: 'edit.paste', group: 'Edit', default: 'Ctrl+V', run: a.pasteAction },
   { id: 'edit.duplicate', group: 'Edit', default: 'Ctrl+D', run: a.duplicateAction },
-  { id: 'edit.delete', group: 'Edit', default: 'Delete', run: a.deleteSelectionAction },
+  // A Mac keyboard's delete key is Backspace.
+  { id: 'edit.delete', group: 'Edit', default: IS_MAC ? 'Backspace' : 'Delete', run: a.deleteSelectionAction },
   { id: 'edit.selectAll', group: 'Edit', default: 'Ctrl+A', run: a.selectAllAction },
   { id: 'edit.deselect', group: 'Edit', default: 'Escape', run: () => set({ selection: [] }) },
   { id: 'edit.settings', group: 'Edit', default: 'Ctrl+,', run: () => set({ modal: 'settings' }) },
@@ -113,6 +117,9 @@ export function bindingFor(id: string): string {
   const override = get().settings.shortcuts[id]
   return override !== undefined ? override : (def?.default ?? '')
 }
+
+/** The keys of an action as the user reads them (see showKeys). */
+export const keysFor = (id: string): string => showKeys(bindingFor(id))
 
 export function setBinding(id: string, accelerator: string | null): void {
   const shortcuts = { ...get().settings.shortcuts }

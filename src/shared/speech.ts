@@ -44,6 +44,13 @@ export const TRANSLATION_MODEL: SpeechModel = { id: 'Xenova/m2m100_418M', mb: 64
 /** Files a model needs (8-bit quantized), relative to its folder. */
 export const MODEL_FILES = ['config.json', 'tokenizer.json', 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx']
 
+/**
+ * Systems the speech engine (ONNX Runtime) runs on, as "<platform>-<arch>". It has no build for Intel Macs,
+ * so transcription and translation are not offered there.
+ */
+export const SPEECH_SYSTEMS = ['win32-x64', 'win32-arm64', 'linux-x64', 'linux-arm64', 'darwin-arm64']
+export const speechSupportedOn = (platform: string, arch: string): boolean => SPEECH_SYSTEMS.includes(`${platform}-${arch}`)
+
 export const speechModelFor = (q: SpeechQuality | undefined): SpeechModel => SPEECH_MODELS[q ?? DEFAULT_SPEECH_QUALITY] ?? SPEECH_MODELS[DEFAULT_SPEECH_QUALITY]
 
 // ---------------------------------------------------------------- languages

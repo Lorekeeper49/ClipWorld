@@ -29,7 +29,7 @@ import { player } from '../engine/player'
 import { addTextAction, addToTimeline, deleteSelectionAction, redo, splitAction, undo, zoomTimeline } from '../state/actions'
 import { t, useT } from '../i18n'
 import { clipColor, inkOn } from '../settings/clipColors'
-import { bindingFor } from '../state/shortcuts'
+import { keysFor } from '../state/shortcuts'
 import { edit, get, set, useStore } from '../state/store'
 import { MEDIA_MIME } from './MediaPanel'
 import { HEADER_W, LANE_H, RULER_H, tickLabel, tickStep, useImage, usePeaks, view } from './timeline/view'
@@ -584,14 +584,14 @@ export function TimelinePanel() {
   return (
     <div className="panel timeline-panel" data-panel="timeline">
       <div className="panel-toolbar">
-        <Btn icon="scissors" title={t('timeline.withKeys', { action: t('actions.timeline.split'), keys: bindingFor('timeline.split') })} onClick={splitAction} testId="split">{t('timeline.split')}</Btn>
+        <Btn icon="scissors" title={t('timeline.withKeys', { action: t('actions.timeline.split'), keys: keysFor('timeline.split') })} onClick={splitAction} testId="split">{t('timeline.split')}</Btn>
         <span className="toolbar-sep" />
-        <Btn icon="undo" title={t('timeline.withKeys', { action: t('actions.edit.undo'), keys: bindingFor('edit.undo') })} onClick={undo} disabled={!canUndo} testId="undo" />
-        <Btn icon="redo" title={t('timeline.withKeys', { action: t('actions.edit.redo'), keys: bindingFor('edit.redo') })} onClick={redo} disabled={!canRedo} testId="redo" />
-        <Btn icon="trash" title={t('timeline.withKeys', { action: t('timeline.deleteSelected'), keys: bindingFor('edit.delete') })} onClick={deleteSelectionAction} disabled={!selection.length} />
+        <Btn icon="undo" title={t('timeline.withKeys', { action: t('actions.edit.undo'), keys: keysFor('edit.undo') })} onClick={undo} disabled={!canUndo} testId="undo" />
+        <Btn icon="redo" title={t('timeline.withKeys', { action: t('actions.edit.redo'), keys: keysFor('edit.redo') })} onClick={redo} disabled={!canRedo} testId="redo" />
+        <Btn icon="trash" title={t('timeline.withKeys', { action: t('timeline.deleteSelected'), keys: keysFor('edit.delete') })} onClick={deleteSelectionAction} disabled={!selection.length} />
         <span className="toolbar-sep" />
-        <Btn icon="magnet" title={t('timeline.withKeys', { action: t('timeline.snapping'), keys: bindingFor('timeline.snap') })} active={snapping} onClick={() => set({ snapping: !snapping })} />
-        <Btn icon="text" title={t('timeline.withKeys', { action: t('timeline.addTextHere'), keys: bindingFor('timeline.addText') })} onClick={() => addTextAction()} />
+        <Btn icon="magnet" title={t('timeline.withKeys', { action: t('timeline.snapping'), keys: keysFor('timeline.snap') })} active={snapping} onClick={() => set({ snapping: !snapping })} />
+        <Btn icon="text" title={t('timeline.withKeys', { action: t('timeline.addTextHere'), keys: keysFor('timeline.addText') })} onClick={() => addTextAction()} />
         <span className="toolbar-sep" />
         <GoToTime />
         <span className="toolbar-hint">{t('timeline.hint')}</span>

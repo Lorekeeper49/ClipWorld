@@ -45,6 +45,7 @@ function SpeechSettings() {
   const t = useT()
   const quality = useStore((s) => s.settings.speechQuality ?? DEFAULT_SPEECH_QUALITY)
   const busy = useStore((s) => !!s.speech)
+  const supported = useStore((s) => s.speechSupported)
   const [info, setInfo] = useState<SpeechModelsInfo | null>(null)
   const [confirm, setConfirm] = useState(false)
   useEffect(() => {
@@ -53,6 +54,7 @@ function SpeechSettings() {
   const qualities = Object.keys(SPEECH_MODELS) as SpeechQuality[]
   return (
     <>
+      {!supported && <p className="notice" data-testid="settings-speech-unsupported">{t('speech.unsupported')}</p>}
       <Select<SpeechQuality> value={quality} testId="settings-speech-quality" onChange={(v) => patchSettings({ speechQuality: v })}
         options={qualities.map((q) => ({
           value: q,

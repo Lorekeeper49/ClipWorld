@@ -26,7 +26,8 @@ import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..', '..')
-const models = process.env.CW_MODEL_DIR || join(process.env.APPDATA ?? join(homedir(), '.config'), 'ClipWorld', 'models')
+const appData = process.env.APPDATA ?? (process.platform === 'darwin' ? join(homedir(), 'Library', 'Application Support') : join(homedir(), '.config'))
+const models = process.env.CW_MODEL_DIR || join(appData, 'ClipWorld', 'models')
 const files = ['config.json', 'tokenizer.json', 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx']
 const has = (id) => files.every((f) => existsSync(join(models, id, f)))
 if (!has('onnx-community/whisper-base') || !has('Xenova/m2m100_418M')) {

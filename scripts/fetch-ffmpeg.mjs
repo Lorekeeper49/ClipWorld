@@ -16,15 +16,19 @@
  */
 
 // Downloads the static ffmpeg + ffprobe that ClipWorld bundles into vendor/ffmpeg/<platform>-<arch>/,
-// verified by SHA-256. Every platform uses the same FFmpeg-Builds build (static, GPL), pinned in
+// verified by SHA-256. Windows and Linux use the same FFmpeg-Builds build (static, GPL), pinned in
 // scripts/ffmpeg-build.json, so each release can carry that build's complete source code
-// (scripts/ffmpeg-source.sh) as the GPL asks. Next to the binaries it writes SOURCE.txt, which says
-// where that source is.
-//   Windows x64, Linux x64 and Linux arm64 are bundled; other systems use an ffmpeg on the PATH.
-// Usage: node scripts/fetch-ffmpeg.mjs [--platform win32|linux] [--arch x64|arm64] [--force] [--update]
+// (scripts/ffmpeg-source.sh) as the GPL asks. FFmpeg-Builds makes none for macOS, so ClipWorld builds
+// its own from the same FFmpeg (scripts/ffmpeg-macos.sh), pinned in scripts/ffmpeg-macos.json and kept
+// on a release of ClipWorld's repository with its source. Next to the binaries it writes SOURCE.txt,
+// which says where the source is.
+//   Windows x64, Linux x64 and arm64, and macOS arm64 and x64 are bundled; other systems use an ffmpeg
+//   on the PATH.
+// Usage: node scripts/fetch-ffmpeg.mjs [--platform win32|linux|darwin] [--arch x64|arm64] [--force] [--update] [--pin-macos]
 //   --platform/--arch  fetch binaries for another system, e.g. to package for Linux elsewhere
 //   --force            download again even if the pinned build is already there
 //   --update           pin the newest FFmpeg-Builds build of the newest stable FFmpeg first
+//   --pin-macos        record the files the "ffmpeg for macOS" workflow made (.github/workflows/ffmpeg-macos.yml)
 import { createHash } from 'node:crypto'
 import { chmodSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -43,6 +47,8 @@ const force = process.argv.includes('--force')
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const lockFile = join(root, 'scripts', 'ffmpeg-build.json')
+const macFile = join(root, 'scripts', 'ffmpeg-macos.json')
+const repo = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).repository.url.replace(/\.git$/, '')
 const dest = join(root, 'vendor', 'ffmpeg', `${platform}-${arch}`)
 const exe = platform === 'win32' ? '.exe' : ''
 const bins = [`ffmpeg${exe}`, `ffprobe${exe}`]
@@ -102,16 +108,44 @@ async function updateLock() {
   console.log(`Pinned FFmpeg ${lock.ffmpegVersion} from ${lock.buildTag} in ${lockFile}`)
 }
 
+/** Records the files the "ffmpeg for macOS" workflow put on its release, by their checksums. */
+async function pinMacos() {
+  const mac = JSON.parse(readFileSync(macFile, 'utf8'))
+  const url = `${repo}/releases/download/${mac.release}/SHA256SUMS.txt`
+  const res = await fetch(url, { redirect: 'follow' })
+  if (!res.ok) throw new Error(`Could not fetch ${url}: HTTP ${res.status}. Has the "ffmpeg for macOS" workflow finished?`)
+  const sums = new Map((await res.text()).split(/\r?\n/).map((l) => l.trim().split(/\s+/)).filter((r) => r.length === 2).map(([sum, name]) => [name, sum]))
+  const entry = (name) => {
+    if (!sums.has(name)) throw new Error(`${mac.release} has no ${name}`)
+    return { name, sha256: sums.get(name) }
+  }
+  mac.files = {
+    'darwin-arm64': entry(`${mac.release}-arm64.tar.xz`),
+    'darwin-x64': entry(`${mac.release}-x64.tar.xz`),
+    source: entry(`${mac.release}-source.tar`)
+  }
+  writeFileSync(macFile, JSON.stringify(mac, null, 2) + '\n')
+  console.log(`Pinned the macOS ffmpeg from ${mac.release} in ${macFile}`)
+}
+
 if (process.argv.includes('--update')) await updateLock()
-const lock = JSON.parse(readFileSync(lockFile, 'utf8'))
+if (process.argv.includes('--pin-macos')) {
+  await pinMacos()
+  if (platform !== 'darwin') process.exit(0)
+}
+const mac = platform === 'darwin'
+const lock = mac ? JSON.parse(readFileSync(macFile, 'utf8')) : JSON.parse(readFileSync(lockFile, 'utf8'))
 const file = lock.files[`${platform}-${arch}`]
 if (!file) {
   console.error(
-    `No bundled ffmpeg download for ${platform}-${arch}. Install ffmpeg with your package manager ` +
-      '(e.g. "brew install ffmpeg" or "sudo apt install ffmpeg"); ClipWorld finds it on the PATH.'
+    mac
+      ? `The macOS ffmpeg is not pinned yet. Run the "ffmpeg for macOS" workflow on GitHub (Actions tab), then: node scripts/fetch-ffmpeg.mjs --pin-macos`
+      : `No bundled ffmpeg download for ${platform}-${arch}. Install ffmpeg with your package manager ` +
+          '(e.g. "brew install ffmpeg" or "sudo apt install ffmpeg"); ClipWorld finds it on the PATH.'
   )
   process.exit(1)
 }
+const buildTag = mac ? lock.release : lock.buildTag
 
 // Earlier versions kept the Windows binaries directly in vendor/ffmpeg: move them into place.
 const legacy = join(root, 'vendor', 'ffmpeg')
@@ -169,9 +203,32 @@ function verify(path, expected) {
   console.log('Checksum OK')
 }
 
+/** Where the GPL source of the macOS binaries is: next to them on their own release, and on ClipWorld's. */
+function macSourceNotice() {
+  return `ffmpeg and ffprobe in this folder are FFmpeg ${lock.ffmpegVersion}, built for ClipWorld by
+scripts/ffmpeg-macos.sh (file ${file.name}). BUILD.txt lists the libraries built into them and every
+configure option. They are free software under the GNU General Public License, version 3: see LICENSE.txt.
+
+Source code
+-----------
+Their complete source code is ${lock.release}-source.tar, attached to every ClipWorld release that
+includes these files, and to the release they were built on:
+
+  ${repo}/releases
+  ${repo}/releases/tag/${lock.release}
+
+It holds FFmpeg itself, the source code of every library built into these files, and the script that
+built them. The same code is also available from its own authors:
+
+  FFmpeg:  https://github.com/FFmpeg/FFmpeg/tree/${lock.ffmpegCommit}
+  ${Object.entries(lock.git).map(([name, g]) => `${name}: ${g.repo} at ${g.commit}`).join('\n  ')}
+  ${Object.entries(lock.archives).map(([name, a]) => `${name}: ${a.url}`).join('\n  ')}
+`
+}
+
 /** Where the GPL source of these binaries is: ClipWorld's release pages carry it (scripts/ffmpeg-source.sh). */
 function sourceNotice() {
-  const repo = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).repository.url.replace(/\.git$/, '')
+  if (mac) return macSourceNotice()
   const archive = `ffmpeg-source-${lock.buildTag}`
   return `ffmpeg${exe} and ffprobe${exe} in this folder are FFmpeg ${lock.ffmpegVersion}, built by FFmpeg-Builds
 (${lock.builder}, build ${lock.buildTag}, file ${file.name}).
@@ -195,7 +252,7 @@ scripts used to make them. The same code is also available from its own authors:
 }
 
 mkdirSync(dest, { recursive: true })
-const url = `${lock.builder}/releases/download/${lock.buildTag}/${file.name}`
+const url = mac ? `${repo}/releases/download/${lock.release}/${file.name}` : `${lock.builder}/releases/download/${lock.buildTag}/${file.name}`
 const archive = join(dest, file.name)
 await download(url, archive)
 verify(archive, file.sha256)
@@ -224,10 +281,10 @@ for (const b of bins) {
   }
 }
 for (const f of readdirSync(inner)) {
-  if (/^(LICENSE|README)/i.test(f)) renameSync(join(inner, f), join(dest, f))
+  if (/^(LICENSE|README|BUILD\.txt)/i.test(f)) renameSync(join(inner, f), join(dest, f))
 }
 writeFileSync(join(dest, 'SOURCE.txt'), sourceNotice())
-writeFileSync(stampFile, JSON.stringify({ buildTag: lock.buildTag, name: file.name, sha256: file.sha256 }, null, 2) + '\n')
+writeFileSync(stampFile, JSON.stringify({ buildTag, name: file.name, sha256: file.sha256 }, null, 2) + '\n')
 rmSync(extractDir, { recursive: true, force: true })
 rmSync(archive, { force: true })
 console.log(`FFmpeg ${lock.ffmpegVersion} installed to ${dest}`)

@@ -126,6 +126,10 @@ async function ensureModel(model: SpeechModel, kind: 'speech' | 'translation'): 
  */
 export async function transcribeSelectedAction(): Promise<void> {
   const s0 = get()
+  if (!s0.speechSupported) {
+    toast(t('speech.unsupported'), 'error')
+    return
+  }
   const units = speechUnits(s0.project, s0.selection)
   if (!units.length) {
     toast(t('speech.selectClips'), 'error')
@@ -251,6 +255,10 @@ export function translateProblem(fromIso: string, toIso: string): string | null 
 export async function translateTrackAction(fromId: string, toIso: string, intoId: string | null): Promise<void> {
   const from = get().project.subtitles.find((x) => x.id === fromId)
   if (!from) return
+  if (!get().speechSupported) {
+    toast(t('speech.unsupported'), 'error')
+    return
+  }
   const problem = translateProblem(from.language, toIso)
   if (problem) {
     toast(problem, 'error')

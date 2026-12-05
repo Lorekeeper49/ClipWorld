@@ -189,6 +189,8 @@ export interface AppInfo {
   /** Unsaved work from a session that did not exit cleanly. */
   recovery: Recovery | null
   isDev: boolean
+  /** Whether transcription and translation can run on this computer (not on Intel Macs). */
+  speechSupported: boolean
   /** The operating system's preferred languages, most preferred first ("ja-JP", "en-US"). */
   systemLanguages: string[]
 }

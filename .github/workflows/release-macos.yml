@@ -1,0 +1,126 @@
+# Copyright (C) 2026 Lorekeeper49
+#
+# This file is part of ClipWorld.
+#
+# ClipWorld is free software: you can redistribute it and/or modify it under the terms of the GNU
+# General Public License as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# ClipWorld is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+# even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with ClipWorld. If not,
+# see <https://www.gnu.org/licenses/>.
+
+# Builds ClipWorld for macOS on GitHub's Macs (Apple silicon and Intel), tests it there, and attaches it
+# to a release: ClipWorld-<version>-mac-arm64.dmg and .zip, the same for x64, the complete source code of
+# the ffmpeg bundled in them, and their checksums added to SHA256SUMS.txt. "release.bat publish" starts
+# it right after creating the draft release; it can also be started by hand from the Actions tab, and
+# with no tag it only builds and tests (the files are then under the run's artifacts).
+name: ClipWorld for macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the files to, e.g. v0.5.0 (leave empty to only build and test)
+        required: false
+      commit:
+        description: ClipWorld commit to build (leave empty to use the tag, or the branch the workflow runs on)
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || inputs.tag || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-fund --no-audit
+      - name: Download the bundled ffmpeg
+        run: node scripts/fetch-ffmpeg.mjs
+      - name: Type-check
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Bundle
+        run: npx electron-vite build
+      - name: Start the app and edit a project
+        run: node tests/e2e/smoke.mjs
+      - name: Package
+        run: npx electron-builder --mac dmg zip --${{ matrix.arch }} --publish never
+      - name: Check the package
+        run: |
+          app="$(ls -d dist/mac*/ClipWorld.app | head -1)"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/Resources/ffmpeg/ffmpeg" -hide_banner -version | head -1
+          ls -la dist/*.dmg dist/*.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: clipworld-mac-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error
+      - name: Screenshots if something failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ matrix.arch }}
+          path: tests/.tmp/*.png
+          if-no-files-found: ignore
+
+  attach:
+    needs: build
+    if: inputs.tag != ''
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || inputs.tag }}
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/out
+          pattern: clipworld-mac-*
+          merge-multiple: true
+      - name: The source code of the bundled ffmpeg
+        run: |
+          release="$(node -p "require('./scripts/ffmpeg-macos.json').release")"
+          name="$(node -p "require('./scripts/ffmpeg-macos.json').files.source.name")"
+          sum="$(node -p "require('./scripts/ffmpeg-macos.json').files.source.sha256")"
+          gh release download "$release" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "$RUNNER_TEMP/out"
+          echo "$sum  $RUNNER_TEMP/out/$name" | sha256sum -c
+      - name: Attach to the release
+        run: |
+          cd "$RUNNER_TEMP/out"
+          # Add the Mac files to the checksums the release already has (Windows and Linux).
+          mkdir -p existing
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --dir existing || true
+          touch existing/SHA256SUMS.txt
+          new="$(ls -- *.dmg *.zip *.tar)"
+          { grep -v -F -f <(printf '%s\n' $new) existing/SHA256SUMS.txt || true; sha256sum -- $new; } > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber $new SHA256SUMS.txt

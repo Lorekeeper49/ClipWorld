@@ -23,7 +23,8 @@
     "package:dir": "electron-vite build && electron-builder --win --dir",
     "package:linux": "node scripts/linux-only.mjs && electron-vite build && electron-builder --linux",
     "package:linux:dir": "node scripts/linux-only.mjs && electron-vite build && electron-builder --linux --dir",
-    "release": "release.bat"
+    "release": "release.bat",
+    "package:mac": "electron-vite build && electron-builder --mac"
   },
   "build": {
     "appId": "app.clipworld.editor",
@@ -124,6 +125,44 @@
         "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
         "!node_modules/onnxruntime-node/bin/napi-v6/win32/**"
       ]
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.video",
+      "minimumSystemVersion": "12.0",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "darkModeSupport": true,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "ClipWorld records voiceovers with the microphone when you ask it to."
+      },
+      "extraResources": [
+        {
+          "from": "vendor/ffmpeg/darwin-${arch}",
+          "to": "ffmpeg",
+          "filter": [
+            "ffmpeg",
+            "ffprobe",
+            "LICENSE*",
+            "SOURCE*",
+            "README*",
+            "BUILD.txt"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}",
+      "files": [
+        "out/**/*",
+        "package.json",
+        "!node_modules/onnxruntime-node/bin/napi-v6/linux/**",
+        "!node_modules/onnxruntime-node/bin/napi-v6/win32/**"
+      ]
+    },
+    "dmg": {
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
     },
     "publish": null,
     "asarUnpack": [

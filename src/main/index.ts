@@ -15,13 +15,14 @@
  * see <https://www.gnu.org/licenses/>.
  */
 
-import { BrowserWindow, Menu, app, dialog, ipcMain, session, shell } from 'electron'
+import { BrowserWindow, Menu, app, dialog, ipcMain, session, shell, systemPreferences } from 'electron'
 import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import type { Caps } from '@shared/filtergraph'
 import type { AppInfo, ExportRequest, ExportResult, OpenedProject, PresetExportReply, PresetImportReply, Recovery } from '@shared/ipc'
 import { type MediaItem, PROJECT_EXT, type Project, parseProject } from '@shared/model'
+import { speechSupportedOn } from '@shared/speech'
 import { runExport } from './export'
 import { type FfmpegPaths, findFfmpeg, run, setFfmpegPaths, usableCapabilities, vendorDirs } from './ffmpeg'
 import {
@@ -45,6 +46,9 @@ const isDev = !!process.env['ELECTRON_RENDERER_URL']
 let win: BrowserWindow | null = null
 let dirty = false
 let closeConfirmed = false
+/** A project macOS asked to open (double-clicked in Finder) before the window could take it. */
+let pendingOpenPath: string | null = null
+let windowReady = false
 let ffmpegVersion: string | null = null
 let caps: Caps = { encoders: [], filters: [] }
 let exportAbort: AbortController | null = null
@@ -139,6 +143,35 @@ function writeProjectFile(path: string, project: Project): void {
   renameSync(tmp, path)
 }
 
+function takePendingOpenPath(): string | null {
+  windowReady = true
+  const p = pendingOpenPath
+  pendingOpenPath = null
+  return p
+}
+
+/** macOS hands over a double-clicked project through the open-file event, not the command line. */
+function openFileFromSystem(path: string): void {
+  if (!path.toLowerCase().endsWith('.' + PROJECT_EXT)) return
+  if (!win || !windowReady) {
+    pendingOpenPath = path
+    return
+  }
+  if (win.isMinimized()) win.restore()
+  win.focus()
+  win.webContents.send('app:open-path', path)
+}
+
+/**
+ * The menu bar along the top of a Mac's screen. ClipWorld's own menus are in its window, but macOS
+ * expects the app menu (About, Hide, Quit) and an Edit menu: copy and paste in text fields go through it.
+ * Other systems have no menu bar outside the window.
+ */
+function systemMenu(): Menu | null {
+  if (process.platform !== 'darwin') return null
+  return Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
+}
+
 function projectPathFromArgv(argv: string[]): string | null {
   const p = argv.slice(1).find((a) => a.toLowerCase().endsWith('.' + PROJECT_EXT) && existsSync(a))
   return p ? resolve(p) : null
@@ -212,6 +245,7 @@ function createWindow(): void {
   })
   win.on('closed', () => {
     win = null
+    windowReady = false
   })
   // External links open in the browser; the app itself never navigates away.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -248,9 +282,10 @@ function registerIpc(): void {
       ffmpegVersion,
       caps,
       settings: loadSettings(),
-      openPath: projectPathFromArgv(process.argv),
+      openPath: takePendingOpenPath() ?? projectPathFromArgv(process.argv),
       recovery,
       isDev,
+      speechSupported: speechSupportedOn(process.platform, process.arch),
       systemLanguages: app.getPreferredSystemLanguages()
     }
   })
@@ -565,9 +600,14 @@ if (!app.requestSingleInstanceLock()) {
     if (p) win.webContents.send('app:open-path', p)
   })
 
+  app.on('open-file', (e, path) => {
+    e.preventDefault()
+    openFileFromSystem(path)
+  })
+
   void app.whenReady().then(async () => {
     applyLanguage()
-    Menu.setApplicationMenu(null)
+    Menu.setApplicationMenu(systemMenu())
     handleProtocol()
     handlePluginProtocol(runningPluginFolder)
     initMediaCache(join(app.getPath('userData'), 'cache'), (id, patch) => win?.webContents.send('media:cache', id, patch))
@@ -576,7 +616,10 @@ if (!app.requestSingleInstanceLock()) {
     // The font picker, and the microphone for voiceovers (sound only, never the camera or the screen).
     session.defaultSession.setPermissionRequestHandler((_wc, permission, cb, details) => {
       const types = (details as { mediaTypes?: string[] }).mediaTypes ?? []
-      cb(permission === 'local-fonts' || (permission === 'media' && types.length > 0 && types.every((m) => m === 'audio')))
+      const microphone = permission === 'media' && types.length > 0 && types.every((m) => m === 'audio')
+      // macOS also asks the user itself, once, before an app may use the microphone.
+      if (microphone && process.platform === 'darwin') void systemPreferences.askForMediaAccess('microphone').then(cb, () => cb(false))
+      else cb(permission === 'local-fonts' || microphone)
     })
     registerIpc()
     registerPluginIpc(() => win, testDialogAnswer)

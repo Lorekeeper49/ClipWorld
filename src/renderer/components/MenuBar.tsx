@@ -27,7 +27,7 @@ import {
   splitAction, undo, unlinkAction
 } from '../state/actions'
 import { useT } from '../i18n'
-import { bindingFor, shortcutLabel as a } from '../state/shortcuts'
+import { bindingFor, shortcutLabel as a, showKeys } from '../state/shortcuts'
 import { guardUnsaved } from '../state/actions'
 import { projectName, set, useStore } from '../state/store'
 import { Icon, useDismiss } from './ui'
@@ -67,7 +67,7 @@ function Menu({ id, label, items, open, onOpen, onClose, onHover }: {
                 onClick={() => { onClose(); it.run?.() }}>
                 <span className="menu-check">{it.checked ? '✓' : ''}</span>
                 <span className="menu-label">{it.label}</span>
-                <span className="menu-shortcut">{it.shortcut}</span>
+                <span className="menu-shortcut">{showKeys(it.shortcut ?? '')}</span>
               </button>
             )
           )}

@@ -36,7 +36,9 @@
     "plugins": "プラグイン",
     "managePlugins": "プラグインの管理…",
     "importWith": "{{name}} をインポート…",
-    "exportWith": "{{name}} をエクスポート…"
+    "exportWith": "{{name}} をエクスポート…",
+    "donate": "寄付",
+    "donateHint": "Ko-fi で ClipWorld を支援する（任意です。すべての機能は無料のままです）"
   },
   "panels": {
     "media": "メディア",
@@ -158,7 +160,20 @@
     "clipColorsHint": "タイムライン上の、クリップの種類ごとの色です。好きな色を選べます。明るい色では、波形や字幕のブロックが見やすいように暗い色で表示されます。",
     "resetColors": "すべての色を元に戻す",
     "resetColor": "既定の色に戻す",
-    "voiceoverHint": "録音は、プロジェクトと同じ場所の Voiceovers フォルダーに保存されます（プロジェクトを保存する前は ドキュメント ▸ ClipWorld ▸ Voiceovers）。"
+    "voiceoverHint": "録音は、プロジェクトと同じ場所の Voiceovers フォルダーに保存されます（プロジェクトを保存する前は ドキュメント ▸ ClipWorld ▸ Voiceovers）。",
+    "speech": "自動文字起こし",
+    "speechQualityOption": "{{quality}} — {{size}} のダウンロード",
+    "speechQualityReady": "{{quality}} — ダウンロード済み",
+    "speechQualities": {
+      "fast": "速い",
+      "balanced": "バランス",
+      "best": "最も正確（遅い）"
+    },
+    "speechHint": "文字起こしと翻訳はこのコンピューター上で行われます。各モデルは初めて必要になったときに Hugging Face からダウンロードされます。",
+    "speechDelete": "ダウンロードしたモデルを削除",
+    "speechDeleteConfirm": "削除する",
+    "speechSize": "ダウンロードしたモデルは {{size}} 使っています。",
+    "speechNone": "まだモデルはダウンロードされていません。"
   },
   "dialogs": {
     "importMedia": "メディアをインポート",
@@ -191,7 +206,9 @@
     "mediaNotLoaded": "このメディアは読み込まれていません",
     "onlyVideoConverts": "変換できるのは動画ファイルだけです",
     "alreadyMp4": "このファイルはすでに MP4 です",
-    "alreadyConverting": "すでに変換中です"
+    "alreadyConverting": "すでに変換中です",
+    "modelDownloadFailed": "モデルをダウンロードできませんでした。インターネット接続を確認して、もう一度お試しください。",
+    "modelDamaged": "ダウンロードしたモデルが壊れていたため削除しました。もう一度実行すると新しくダウンロードします。"
   },
   "media": {
     "import": "インポート",
@@ -1050,5 +1067,51 @@
     "exportFailed": "エクスポートできませんでした：{{error}}",
     "panelOff": "このプラグインはオフです。「プラグイン ▸ プラグインの管理」でオンにしてください。",
     "panelMissing": "このプラグインのウィンドウはもうありません。"
+  },
+  "speech": {
+    "transcribe": "選択したクリップを自動文字起こし",
+    "transcribeHint_other": "選択した {{count}} 件の録音で話されている内容をこのトラックに書き出します（必要ならトラックの言語に翻訳）",
+    "selectClips": "文字起こしするには、タイムラインで音声または動画のクリップを選択してください",
+    "translate": "翻訳…",
+    "translateHint": "同じタイミングで、この字幕を別の言語で作ります",
+    "undHint": "言語が設定されていないため、クリップは話されている言語のまま書き出されます。言語を設定すると、ほかの言語はその言語に翻訳されます。",
+    "noTranslationFor": "{{language}}は自動翻訳に対応していません。",
+    "unavailableOption": "{{language}}（自動翻訳なし）",
+    "setLanguageFirst": "翻訳できるように、まずこのトラックの言語を設定してください。",
+    "sameLanguage": "このトラックとは別の言語を選んでください。",
+    "into": "翻訳先",
+    "putIn": "保存先",
+    "newTrack": "新しいトラック",
+    "translateStart": "翻訳",
+    "trackName": "文字起こし",
+    "transcribing": "自動文字起こし",
+    "translating": "字幕の翻訳",
+    "clipStep": "クリップ {{n}} / {{count}}：{{name}}",
+    "translateStep": "{{name}} を{{language}}に",
+    "stages": {
+      "prepare": "音声を準備しています…",
+      "download": "モデルをダウンロードしています…",
+      "load": "モデルを読み込んでいます…",
+      "detect": "言語を聞き分けています…",
+      "transcribe": "文字起こししています…",
+      "translate": "翻訳しています…"
+    },
+    "download": "ダウンロード",
+    "downloadSpeech": "文字起こしには音声認識モデル（約 {{size}}）が必要です。Hugging Face から一度だけダウンロードします。その後はこのコンピューター上でインターネットなしに動作し、音声が外部に送られることはありません。",
+    "downloadTranslation": "翻訳には翻訳モデル（約 {{size}}）が必要です。Hugging Face から一度だけダウンロードします。その後はこのコンピューター上でインターネットなしに動作します。",
+    "overlap_other": "「{{name}}」には、これらのクリップの位置にすでに字幕が {{count}} 件あります。文字起こしで置き換えますか？それとも両方残しますか？",
+    "replace": "置き換える",
+    "keepBoth": "両方残す",
+    "noTranslation": "「{{clip}}」は{{spoken}}で話されていますが、{{spoken}}から{{target}}への自動翻訳には対応していません。\n代わりに{{spoken}}の文字起こしを入れますか？",
+    "useSpoken": "{{language}}で入れる",
+    "skipClip": "このクリップを飛ばす",
+    "added_other": "字幕を {{count}} 件追加しました。",
+    "translatedFrom": "{{languages}}から翻訳しました。",
+    "keptIn": "{{languages}}のままにしました（自動翻訳なし）。",
+    "skipped_other": "{{count}} 件のクリップを飛ばしました。",
+    "stoppedAfter_other": "中止しました。追加済みの字幕 {{count}} 件は残ります（Ctrl+Z で取り消せます）。",
+    "failed": "完了できませんでした：{{error}}",
+    "replaceTrack_other": "「{{name}}」にはすでに字幕が {{count}} 件あります。翻訳で置き換えますか？",
+    "translatedTrack_other": "字幕 {{count}} 件を{{language}}に翻訳しました。"
   }
 }

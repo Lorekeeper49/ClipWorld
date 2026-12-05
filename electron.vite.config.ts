@@ -22,7 +22,20 @@ import { resolve } from 'node:path'
 const alias = { '@shared': resolve('src/shared') }
 
 export default defineConfig({
-  main: { resolve: { alias } },
+  main: {
+    // Transformers.js is bundled into the speech process; only ONNX Runtime's native files ship as a package.
+    resolve: { alias: { ...alias, sharp: resolve('src/main/sharpStub.ts') } },
+    // The speech process (automatic transcription) is a second entry, started as a utility process.
+    build: {
+      rollupOptions: {
+        input: { index: resolve('src/main/index.ts'), speechWorker: resolve('src/main/speechWorker.ts') },
+        // Transformers.js checks import.meta, which a CommonJS build doesn't have; it falls back to __filename.
+        onwarn(warning, warn) {
+          if (warning.code !== 'EMPTY_IMPORT_META') warn(warning)
+        }
+      }
+    }
+  },
   preload: { resolve: { alias } },
   renderer: { resolve: { alias }, plugins: [react()] }
 })

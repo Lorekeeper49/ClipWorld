@@ -65,7 +65,7 @@ async function launch() {
 
 // Words that are allowed to stay as they are in any language: product and format names, key names,
 // units, the brand, and folder names on disk (the Voiceovers folder is called that in every language), the license's name (GNU GPL), GitHub,
-// and the file name preset.json (an exported preset's file is called that in every language).
+// Hugging Face (where the speech models come from), Ko-fi (where donations go), and the file name preset.json (an exported preset's file is called that in every language).
 const ALWAYS_OK = new Set([
   'ClipWorld', 'ffmpeg', 'npm', 'fetch', 'Ctrl', 'Shift', 'Alt', 'Space', 'Delete', 'Left', 'Right', 'Home', 'End', 'Escape',
   'Backspace', 'Enter', 'Tab', 'fps', 'kbps', 'kHz', 'vcws', 'mp4', 'mkv', 'png', 'aac', 'h264', 'MP4', 'MKV', 'MOV', 'GIF',
@@ -74,7 +74,7 @@ const ALWAYS_OK = new Set([
   'libvpx', 'SVT', 'libaom', 'SubRip', 'srt', 'WebVTT', 'vtt', 'Advanced', 'SubStation', 'Alpha', 'ass', 'ssa', 'YouTube',
   'SubViewer', 'sbv', 'TTML', 'DFXP', 'ttml', 'SAMI', 'smi', 'MicroDVD', 'sub', 'LRC', 'lrc', 'txt', 'SRT', 'VTT', 'ASS',
   'SBV', 'SUB', 'DVD', 'Blu', 'ray', 'UHD', 'Web', 'Language', 'Voiceovers', 'GNU', 'GPL', 'GitHub',
-  'ZIP', 'zip', 'JSON', 'json', 'preset'
+  'ZIP', 'zip', 'JSON', 'json', 'preset', 'Hugging', 'Face', 'Ko', 'fi'
 ])
 
 /** Every visible piece of text, tooltip and placeholder, with where it was found. */

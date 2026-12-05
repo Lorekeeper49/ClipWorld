@@ -26,6 +26,7 @@ import { PresetExportDialog } from './dialogs/PresetExportDialog'
 import { loadPresets } from './state/presets'
 import { loadPlugins } from './state/plugins'
 import { PluginsDialog } from './dialogs/PluginsDialog'
+import { SpeechDialog } from './dialogs/SpeechDialog'
 import { PluginFormDialog } from './dialogs/PluginFormDialog'
 import { applyClipColors } from './settings/clipColors'
 import { SettingsDialog } from './settings/SettingsDialog'
@@ -181,6 +182,7 @@ export function App() {
       {modal === 'presetExport' && <PresetExportDialog />}
       {modal === 'plugins' && <PluginsDialog />}
       {modal === 'pluginForm' && <PluginFormDialog />}
+      {modal === 'speech' && <SpeechDialog />}
       {modal === 'ease' && <EaseEditor />}
       </ErrorBoundary>
       <Toasts />

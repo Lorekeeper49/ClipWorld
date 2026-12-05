@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SubtitleStreamListing } from '@shared/ipc'
 import type { SubtitleCue, SubtitleStyle, SubtitleTrack } from '@shared/model'
 import { LANGUAGES, SUBTITLE_FORMATS, cueAt, formatTimecode, parseTimecode } from '@shared/subtitles'
+import { speechUnits, translationAvailable } from '@shared/speech'
 import { subtitleFormatName, subtitleLanguageName } from '@shared/labels'
 import { FontPicker } from '../components/FontPicker'
 import { Btn, Color, Field, Icon, Section, Select, Slider, Toggle, useDismiss } from '../components/ui'
@@ -32,6 +33,7 @@ import {
 } from '../state/actions'
 import { t, tx, useT } from '../i18n'
 import { bindingFor } from '../state/shortcuts'
+import { transcribeSelectedAction, translateProblem, translateTrackAction } from '../state/speech'
 import { get, set, useStore } from '../state/store'
 
 const ROW_H = 68
@@ -169,6 +171,79 @@ function ExportBox({ track, onClose }: { track: SubtitleTrack; onClose: () => vo
         <Btn small primary icon="export" testId="subtitle-export-save"
           onClick={() => void exportSubtitlesAction(track.id, format, onTimeline ? timing : 'original').then(onClose)}>
           {t('subtitles.save')}
+        </Btn>
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- transcription and translation
+
+/** Language choices: the common ones first, then the rest by name, then "unspecified". */
+function languageOptions(current: string): { value: string; label: string }[] {
+  const common = LANGUAGES.slice(0, 28)
+  const rest = LANGUAGES.slice(28, -1)
+    .map((code) => ({ value: code, label: subtitleLanguageName(code) }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+  const all = [...common.map((code) => ({ value: code, label: subtitleLanguageName(code) })), ...rest, { value: 'und', label: subtitleLanguageName('und') }]
+  return LANGUAGES.includes(current) ? all : [...all, { value: current, label: subtitleLanguageName(current) }]
+}
+
+/** Auto-transcribe the selected clips, and translate this track, with a note on what the language allows. */
+function SpeechRow({ track, translating, onTranslate }: { track: SubtitleTrack; translating: boolean; onTranslate: () => void }) {
+  const units = useStore((s) => speechUnits(s.project, s.selection).length)
+  const busy = useStore((s) => !!s.speech)
+  const note = track.language === 'und'
+    ? t('speech.undHint')
+    : translationAvailable(track.language) ? null : t('speech.noTranslationFor', { language: subtitleLanguageName(track.language) })
+  return (
+    <>
+      <div className="sub-row">
+        <Btn small icon="mic" disabled={!units || busy} testId="subtitle-transcribe" onClick={() => void transcribeSelectedAction()}
+          title={units ? t('speech.transcribeHint', { count: units }) : t('speech.selectClips')}>
+          {t('speech.transcribe')}
+        </Btn>
+        <Btn small icon="globe" active={translating} disabled={!track.cues.length || busy} testId="subtitle-translate" onClick={onTranslate}
+          title={t('speech.translateHint')}>
+          {t('speech.translate')}
+        </Btn>
+      </div>
+      {note && <p className="sub-note dim small" data-testid="subtitle-language-note"><Icon name="info" size={12} /> {note}</p>}
+    </>
+  )
+}
+
+function TranslateBox({ track, onClose }: { track: SubtitleTrack; onClose: () => void }) {
+  const tracks = useStore((s) => s.project.subtitles)
+  const options = languageOptions(track.language).filter((o) => o.value !== track.language && o.value !== 'und')
+  const [to, setTo] = useState(() => options.find((o) => translationAvailable(o.value))?.value ?? 'eng')
+  const [into, setInto] = useState<string>('new')
+  const problem = translateProblem(track.language, to)
+  const others = tracks.filter((x) => x.id !== track.id)
+  return (
+    <div className="sub-export" data-testid="subtitle-translate-box">
+      <Field label={t('speech.into')}>
+        <Select value={to} onChange={(v) => {
+          setTo(v)
+          // A track already in that language is the natural place for it.
+          const match = others.find((x) => x.language === v)
+          setInto(match ? match.id : 'new')
+        }} testId="subtitle-translate-to"
+          options={options.map((o) => ({ ...o, label: translationAvailable(o.value) ? o.label : t('speech.unavailableOption', { language: o.label }) }))} />
+      </Field>
+      <Field label={t('speech.putIn')}>
+        <Select value={into} onChange={setInto} testId="subtitle-translate-into"
+          options={[{ value: 'new', label: t('speech.newTrack') }, ...others.map((x) => ({ value: x.id, label: x.name }))]} />
+      </Field>
+      {problem && <p className="sub-note warn small" data-testid="subtitle-translate-problem"><Icon name="warn" size={12} /> {problem}</p>}
+      <div className="sub-export-actions">
+        <Btn small onClick={onClose}>{t('common.cancel')}</Btn>
+        <Btn small primary icon="globe" disabled={!!problem} testId="subtitle-translate-start"
+          onClick={() => {
+            onClose()
+            void translateTrackAction(track.id, to, into === 'new' ? null : into)
+          }}>
+          {t('speech.translateStart')}
         </Btn>
       </div>
     </div>
@@ -367,6 +442,8 @@ export function SubtitlesPanel() {
   const track = tracks.find((tr) => tr.id === activeId) ?? tracks[0]
   const onTimeline = useStore((s) => !!track && s.project.clips.some((c) => c.subtitleTrackId === track.id))
   const [exporting, setExporting] = useState(false)
+  const [translating, setTranslating] = useState(false)
+  const canTranscribe = useStore((s) => speechUnits(s.project, s.selection).length > 0)
   useStore((s) => s.settings.shortcuts)
 
   useEffect(() => {
@@ -386,6 +463,10 @@ export function SubtitlesPanel() {
           <div className="empty-actions">
             <Btn primary icon="plus" onClick={() => newSubtitleTrackAction()} testId="subtitle-create">{t('subtitles.newTrack')}</Btn>
             <ImportMenu />
+            <Btn icon="mic" disabled={!canTranscribe} testId="subtitle-transcribe" onClick={() => void transcribeSelectedAction()}
+              title={canTranscribe ? undefined : t('speech.selectClips')}>
+              {t('speech.transcribe')}
+            </Btn>
           </div>
         </div>
       </div>
@@ -400,7 +481,7 @@ export function SubtitlesPanel() {
           <input className="sub-name" value={track.name} spellCheck={false} data-testid="subtitle-name"
             onChange={(e) => editSubtitleTrack(track.id, 'name', (tr) => { tr.name = e.target.value })} title={t('subtitles.trackName')} />
           <Select value={track.language} testId="subtitle-language" onChange={(v) => editSubtitleTrack(track.id, 'language', (tr) => { tr.language = v })}
-            options={[...LANGUAGES, ...(LANGUAGES.includes(track.language) ? [] : [track.language])].map((code) => ({ value: code, label: subtitleLanguageName(code) }))} />
+            options={languageOptions(track.language)} />
         </div>
         <div className="sub-row">
           <ImportMenu />
@@ -412,6 +493,8 @@ export function SubtitlesPanel() {
           )}
         </div>
         {exporting && <ExportBox track={track} onClose={() => setExporting(false)} />}
+        <SpeechRow track={track} translating={translating} onTranslate={() => setTranslating(!translating)} />
+        {translating && <TranslateBox track={track} onClose={() => setTranslating(false)} />}
         <StyleSection track={track} />
       </div>
       <div className="cue-toolbar">

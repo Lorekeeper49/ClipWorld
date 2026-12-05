@@ -339,6 +339,36 @@ The Subtitles window lets you write subtitles, style them, save them as subtitle
 - A warning sign means a subtitle overlaps the one before it.
 - **Show in preview** shows the subtitles over the video while you work, even before they're part of the video.
 
+**Automatic transcription**
+
+ClipWorld can listen to your clips and write the subtitles for you.
+
+1. On the timeline, select the clips that have speech: audio clips, or video clips (their sound is used). Hold **Ctrl** to select several.
+2. In the Subtitles window, click **Auto-transcribe selected clips**.
+3. The subtitles appear in the open track, timed to the speech and placed where each clip is on the timeline. If there's no track yet, one called "Transcription" is made, in the language that's spoken.
+
+- The subtitles are ordinary subtitles: fix a word, change a time, split or delete one, exactly as if you'd typed it. **Ctrl+Z** takes a whole transcription back out in one go.
+- Each clip is heard the way it plays on the timeline: its trimmed part, its speed and its effects.
+- If the track already has subtitles where the clips are, ClipWorld asks whether to replace them or keep both.
+- **Another language:** the track's language decides what the subtitles are written in. If a clip is spoken in a different language, ClipWorld translates it. For example, Japanese speech becomes English subtitles in an English track. With the language set to **Other / unspecified**, clips are written down in whatever language they're spoken in.
+- **When auto-translation isn't available:** a few languages can't be auto-translated. If you pick one of them for the track, the Subtitles window says so under the language. If a clip needs a translation that isn't available, ClipWorld tells you and asks whether to put in the transcription in the spoken language instead, or skip that clip.
+- **The first time**, ClipWorld asks before downloading the speech model from Hugging Face (about 250 MB, depending on the quality chosen in [Settings](#settings)). After that it works without the internet. Your sound never leaves your computer.
+- It's quickest with **Fast** quality. **Most accurate** is best for difficult recordings, but much slower.
+
+**Translating a track**
+
+Once one track is finished, you can make it in other languages.
+
+1. Open the finished track and make sure its language is set.
+2. Click **Translate…**, choose the language, and choose where it goes: **A new track** (named after the language, with the same style) or one of your other tracks.
+3. Click **Translate**.
+
+- The translation keeps every subtitle's timing, so the new track lines up exactly with the original.
+- Each line of a two-line subtitle is translated on its own, so line breaks are kept.
+- Languages that can't be auto-translated are marked "(no auto-translation)", and **Translate** stays off for them.
+- The first time, ClipWorld asks before downloading the translation model (about 640 MB).
+- Machine translation isn't perfect: read it through, especially names and jokes.
+
 **Style** (click to open)
 
 - Font, size, bold, italic, alignment, text color, outline, and an optional background box behind the words.
@@ -600,6 +630,7 @@ All your preferences are in one place: **Edit ▸ Settings…** or **Ctrl+,** (C
 - **Language:** the language ClipWorld is shown in. See [Language](#language).
 - **Preview volume:** how loud the preview plays. Exported videos are not affected. This is the same slider as in the Preview window.
 - **Voiceover:** the microphone to record with, and whether to hear the timeline while recording. See the Voiceover part of [Tools](#tools).
+- **Automatic transcription:** how accurate transcription is (**Fast**, **Balanced** or **Most accurate**). Better accuracy needs a bigger download and takes longer. Each one says how big it is, or that it's downloaded. **Delete downloaded models** frees up their space; they're downloaded again when needed. See [Subtitles](#subtitles).
 - **Auto import media when using presets:** use presets without being asked about missing files. See [Presets](#presets).
 - **Window layout:** puts every window back where it started, if you've lost track of one.
 
@@ -622,6 +653,7 @@ All your preferences are in one place: **Edit ▸ Settings…** or **Ctrl+,** (C
 - **Window:** show or hide each window, **Reset layout**, and developer tools (for troubleshooting).
 - **Plugins:** the commands and windows of the plugins that are on, and **Manage plugins…**. Plugins can also add items to the File menu. See [Plugins](#plugins).
 - **Help:** About ClipWorld.
+- **♥ Donate** (next to Help): opens ClipWorld's Ko-fi page in your web browser, if you'd like to support its development. It's entirely optional: every feature is free either way.
 
 ## Keyboard shortcuts
 

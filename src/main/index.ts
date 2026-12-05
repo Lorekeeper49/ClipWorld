@@ -33,6 +33,7 @@ import { beginTake, discardTake, endTake, removeTakeFile, voiceoverFolder, write
 import { extractSubtitleStream, listSubtitleStreams, readSubtitleFile } from './subtitles'
 import { SUBTITLE_IMPORT_EXTS } from '@shared/subtitles'
 import { allowFile, handlePluginProtocol, handleProtocol, registerScheme } from './protocol'
+import { registerSpeechIpc, releaseAllSpeechAudio, stopSpeech } from './speech'
 import { pluginFiltersFor, registerPluginIpc, runningPluginFolder, startEnabledPlugins, stopAllPlugins } from './plugins'
 import { addRecent, flushSettings, loadSettings, saveSettings } from './settings'
 import { deletePreset, listPresets, savePreset } from './presets'
@@ -579,6 +580,7 @@ if (!app.requestSingleInstanceLock()) {
     })
     registerIpc()
     registerPluginIpc(() => win, testDialogAnswer)
+    registerSpeechIpc(() => win, () => caps)
     createWindow()
     // Plugins start once the window can answer their questions about the project.
     win?.webContents.once('did-finish-load', () => startEnabledPlugins())
@@ -587,6 +589,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {
     flushSettings()
     stopBackgroundWork()
+    stopSpeech()
+    releaseAllSpeechAudio()
     void stopAllPlugins().finally(() => app.quit())
   })
 }

@@ -363,7 +363,7 @@ export function preferredFont(): string {
 
 // ---------------------------------------------------------------- subtitles
 
-const activeTrack = (): SubtitleTrack | undefined => {
+export const activeTrack = (): SubtitleTrack | undefined => {
   const s = get()
   return s.project.subtitles.find((t) => t.id === s.activeSubtitleTrack) ?? s.project.subtitles[0]
 }
@@ -435,7 +435,7 @@ const MIN_CUE = 0.1
  * When a track is on the timeline as a single clip and a cue falls outside it, grows the clip so the
  * cue shows (if there is room on its timeline track).
  */
-function extendClipsToCues(trackId: string): void {
+export function extendClipsToCues(trackId: string, undoKey?: string): void {
   const p = get().project
   const track = p.subtitles.find((t) => t.id === trackId)
   const clips = p.clips.filter((c) => c.subtitleTrackId === trackId)
@@ -449,7 +449,7 @@ function extendClipsToCues(trackId: string): void {
   edit((d) => {
     if (endAt > clipEnd(c)) trimClip(d, c.id, 'end', endAt)
     if (startAt < c.start) trimClip(d, c.id, 'start', Math.max(0, startAt))
-  }, { key: `sub:${trackId}:extend` })
+  }, undoKey ? { key: undoKey, sticky: true } : { key: `sub:${trackId}:extend` })
 }
 
 export function deleteCueAction(trackId: string, cueId: string): void {

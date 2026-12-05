@@ -21,6 +21,7 @@ import type { ExportSettings } from './formats'
 import type { EaseCurve, MediaItem, Project, SubtitleCue } from './model'
 import type { BrokenPlugin, PluginInfo } from './plugins'
 import type { Preset } from './presets'
+import type { HeardChunk, SpeechQuality, SpeechUnit } from './speech'
 
 /** Waveform peak resolution of the cached peak files (one unsigned byte per window). */
 export const PEAKS_PER_SECOND = 50
@@ -154,6 +155,28 @@ export interface AppSettings {
   voiceoverDevice?: string
   /** Play the timeline's sound while recording a voiceover (off when there are no headphones). */
   voiceoverMonitor?: boolean
+  /** Speech model used for automatic transcription. */
+  speechQuality?: SpeechQuality
+}
+
+export interface SpeechModelsInfo {
+  /** Whether each speech model is downloaded. */
+  speech: Record<SpeechQuality, boolean>
+  translation: boolean
+  /** Space the models folder takes. */
+  bytes: number
+  dir: string
+}
+
+export interface SpeechPrepareReply {
+  audioId: string
+  /** Seconds. */
+  duration: number
+}
+
+export interface SpeechProgress {
+  stage: 'download' | 'load' | 'detect' | 'transcribe' | 'translate'
+  fraction: number | null
 }
 
 export interface AppInfo {
@@ -314,6 +337,20 @@ export interface Api {
    * Voiceover recording: opens a WAV file (next to the project, or in Documents/ClipWorld/Voiceovers before
    * it is saved), appends 16-bit mono samples as they are recorded, and finishes or throws the take away.
    */
+  /** Automatic transcription and translation (models run on this computer; see src/main/speech.ts). */
+  speechModels(): Promise<SpeechModelsInfo>
+  deleteSpeechModels(): Promise<SpeechModelsInfo>
+  /** Renders a recording's sound for the speech model. */
+  speechPrepare(project: Project, unit: SpeechUnit): Promise<SpeechPrepareReply>
+  speechRelease(audioId: string): Promise<void>
+  /** The language spoken (short code such as 'ja'). Downloads the model first if needed. */
+  speechDetect(audioId: string, model: string): Promise<{ language: string; confidence: number }>
+  speechTranscribe(audioId: string, model: string, language: string, task: 'transcribe' | 'translate'): Promise<HeardChunk[]>
+  speechTranslate(texts: string[], from: string, to: string): Promise<string[]>
+  /** Stops whatever speech work is running; its promise rejects. */
+  speechCancel(): Promise<void>
+  onSpeechProgress(cb: (p: SpeechProgress) => void): () => void
+
   voiceoverBegin(projectPath: string | null, sampleRate: number): Promise<{ id: string; path: string }>
   voiceoverWrite(id: string, samples: Uint8Array): Promise<void>
   voiceoverEnd(id: string, sampleRate: number): Promise<{ path: string; duration: number } | null>

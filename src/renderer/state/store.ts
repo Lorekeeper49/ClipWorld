@@ -26,6 +26,7 @@ import { type Clip, type MediaItem, type Project, newProject } from '@shared/mod
 import type { ClipboardData } from '@shared/timeline-ops'
 import type { Preset } from '@shared/presets'
 import type { PluginForm } from './plugins'
+import type { SpeechJob } from './speech'
 
 enablePatches()
 
@@ -37,7 +38,7 @@ interface HistoryEntry {
 }
 
 /** 'shortcuts' and 'language' open the Settings window at that page. */
-export type Modal = null | 'export' | 'settings' | 'shortcuts' | 'close' | 'about' | 'language' | 'presetImport' | 'presetExport' | 'ease' | 'plugins' | 'pluginForm'
+export type Modal = null | 'export' | 'settings' | 'shortcuts' | 'close' | 'about' | 'language' | 'presetImport' | 'presetExport' | 'ease' | 'plugins' | 'pluginForm' | 'speech'
 
 export interface Toast {
   id: number
@@ -97,6 +98,8 @@ export interface State {
   plugins: PluginList | null
   /** A plugin's question to the user (askUser). */
   pluginForm: PluginForm | null
+  /** Automatic transcription or translation in progress, and any question it is asking. */
+  speech: SpeechJob | null
   /** A voiceover being recorded: getting the microphone ready, recording, or saving the take. */
   voiceover: { phase: 'starting' | 'recording' | 'saving'; startedAt: number; level: number } | null
 }
@@ -133,6 +136,7 @@ export const useStore = create<State>(() => ({
   presetExport: null,
   plugins: null,
   pluginForm: null,
+  speech: null,
   voiceover: null,
   easeTarget: null
 }))

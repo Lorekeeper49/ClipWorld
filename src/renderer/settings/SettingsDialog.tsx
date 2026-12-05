@@ -17,8 +17,10 @@
 
 // The Settings window (Edit ▸ Settings…): every user preference in one place. Changes apply straight away
 // and are remembered between sessions.
-import { useState } from 'react'
-import { Btn, Color, Icon, Modal, Slider, Toggle } from '../components/ui'
+import { useEffect, useState } from 'react'
+import type { SpeechModelsInfo } from '@shared/ipc'
+import { DEFAULT_SPEECH_QUALITY, SPEECH_MODELS, type SpeechQuality } from '@shared/speech'
+import { Btn, Color, Icon, Modal, Select, Slider, Toggle } from '../components/ui'
 import { useT } from '../i18n'
 import { resetLayout } from '../layout/dock'
 import { patchSettings, set, useStore } from '../state/store'
@@ -36,6 +38,51 @@ const PAGES: { id: Page; icon: string }[] = [
 /** The page shown last, so reopening Settings goes back to it. */
 let lastPage: Page = 'general'
 
+const sizeText = (mb: number): string => (mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${Math.max(1, Math.round(mb))} MB`)
+
+/** Which speech model transcription uses, and the downloaded models (which can be deleted to free space). */
+function SpeechSettings() {
+  const t = useT()
+  const quality = useStore((s) => s.settings.speechQuality ?? DEFAULT_SPEECH_QUALITY)
+  const busy = useStore((s) => !!s.speech)
+  const [info, setInfo] = useState<SpeechModelsInfo | null>(null)
+  const [confirm, setConfirm] = useState(false)
+  useEffect(() => {
+    void window.cw.speechModels().then(setInfo)
+  }, [])
+  const qualities = Object.keys(SPEECH_MODELS) as SpeechQuality[]
+  return (
+    <>
+      <Select<SpeechQuality> value={quality} testId="settings-speech-quality" onChange={(v) => patchSettings({ speechQuality: v })}
+        options={qualities.map((q) => ({
+          value: q,
+          label: t(info?.speech[q] ? 'settings.speechQualityReady' : 'settings.speechQualityOption', {
+            quality: t(`settings.speechQualities.${q}`), size: sizeText(SPEECH_MODELS[q].mb)
+          })
+        }))} />
+      <p className="dim small">{t('settings.speechHint')}</p>
+      <div className="settings-inline">
+        {confirm ? (
+          <>
+            <Btn small danger icon="trash" testId="settings-speech-delete-yes" disabled={busy}
+              onClick={() => void window.cw.deleteSpeechModels().then((r) => { setInfo(r); setConfirm(false) })}>
+              {t('settings.speechDeleteConfirm')}
+            </Btn>
+            <Btn small onClick={() => setConfirm(false)}>{t('common.cancel')}</Btn>
+          </>
+        ) : (
+          <Btn small icon="trash" disabled={!info?.bytes || busy} testId="settings-speech-delete" onClick={() => setConfirm(true)}>
+            {t('settings.speechDelete')}
+          </Btn>
+        )}
+        <span className="dim small" data-testid="settings-speech-size">
+          {info?.bytes ? t('settings.speechSize', { size: sizeText(info.bytes / 1e6) }) : t('settings.speechNone')}
+        </span>
+      </div>
+    </>
+  )
+}
+
 function GeneralPage() {
   const t = useT()
   const volume = useStore((s) => s.settings.previewVolume)
@@ -52,6 +99,8 @@ function GeneralPage() {
       <h3>{t('tools.voiceover.title')}</h3>
       <VoiceoverSettings testPrefix="settings-voiceover" />
       <p className="dim small">{t('settings.voiceoverHint')}</p>
+      <h3>{t('settings.speech')}</h3>
+      <SpeechSettings />
       <h3>{t('presets.title')}</h3>
       <Toggle label={t('presets.autoImport')} value={autoImport} onChange={(v) => patchSettings({ autoImportPresetMedia: v })} testId="settings-auto-import" />
       <p className="dim small">{t('settings.autoImportHint')}</p>

@@ -37,7 +37,9 @@
     "plugins": "Plugins",
     "managePlugins": "Manage plugins…",
     "importWith": "Import {{name}}…",
-    "exportWith": "Export {{name}}…"
+    "exportWith": "Export {{name}}…",
+    "donate": "Donate",
+    "donateHint": "Support ClipWorld on Ko-fi (optional: every feature stays free)"
   },
   "panels": {
     "media": "Media",
@@ -159,7 +161,20 @@
     "clipColorsHint": "The color of each kind of clip on the timeline. Pick any color: on light colors, waveforms and subtitle blocks are drawn dark so they stay easy to see.",
     "resetColors": "Reset all colors",
     "resetColor": "Back to the default color",
-    "voiceoverHint": "Recordings are saved in a Voiceovers folder next to the project (or in Documents ▸ ClipWorld ▸ Voiceovers before the project is saved)."
+    "voiceoverHint": "Recordings are saved in a Voiceovers folder next to the project (or in Documents ▸ ClipWorld ▸ Voiceovers before the project is saved).",
+    "speech": "Automatic transcription",
+    "speechQualityOption": "{{quality}} — {{size}} download",
+    "speechQualityReady": "{{quality}} — downloaded",
+    "speechQualities": {
+      "fast": "Fast",
+      "balanced": "Balanced",
+      "best": "Most accurate (slow)"
+    },
+    "speechHint": "Transcription and translation run on this computer. Each model is downloaded from Hugging Face the first time it is needed.",
+    "speechDelete": "Delete downloaded models",
+    "speechDeleteConfirm": "Delete them",
+    "speechSize": "Downloaded models take {{size}}.",
+    "speechNone": "No models downloaded yet."
   },
   "dialogs": {
     "importMedia": "Import media",
@@ -192,7 +207,9 @@
     "mediaNotLoaded": "This media is not loaded",
     "onlyVideoConverts": "Only video files can be converted",
     "alreadyMp4": "This file is already an MP4",
-    "alreadyConverting": "Already converting"
+    "alreadyConverting": "Already converting",
+    "modelDownloadFailed": "The model couldn’t be downloaded. Check the internet connection and try again.",
+    "modelDamaged": "The downloaded model was damaged, so it was removed. Try again to download it afresh."
   },
   "media": {
     "import": "Import",
@@ -1071,5 +1088,58 @@
     "exportFailed": "Couldn't export: {{error}}",
     "panelOff": "This plugin is off. Turn it on in Plugins ▸ Manage plugins.",
     "panelMissing": "This plugin window is no longer available."
+  },
+  "speech": {
+    "transcribe": "Auto-transcribe selected clips",
+    "transcribeHint_one": "Writes what is said in the {{count}} selected recording into this track, translated into its language if needed",
+    "transcribeHint_other": "Writes what is said in the {{count}} selected recordings into this track, translated into its language if needed",
+    "selectClips": "Select audio or video clips on the timeline to transcribe them",
+    "translate": "Translate…",
+    "translateHint": "Makes these subtitles in another language, with the same timing",
+    "undHint": "No language is set, so clips are written down in the language they are spoken in. Set a language to have other languages translated into it.",
+    "noTranslationFor": "Auto-translation isn't available for {{language}}.",
+    "unavailableOption": "{{language}} (no auto-translation)",
+    "setLanguageFirst": "Set this track's language first, so it can be translated.",
+    "sameLanguage": "Choose a language other than this track’s.",
+    "into": "Into",
+    "putIn": "Put in",
+    "newTrack": "A new track",
+    "translateStart": "Translate",
+    "trackName": "Transcription",
+    "transcribing": "Auto-transcribing",
+    "translating": "Translating subtitles",
+    "clipStep": "Clip {{n}} of {{count}}: {{name}}",
+    "translateStep": "{{name}} into {{language}}",
+    "stages": {
+      "prepare": "Getting the sound ready…",
+      "download": "Downloading the model…",
+      "load": "Loading the model…",
+      "detect": "Listening for the language…",
+      "transcribe": "Transcribing…",
+      "translate": "Translating…"
+    },
+    "download": "Download",
+    "downloadSpeech": "Transcription needs the speech model (about {{size}}), downloaded once from Hugging Face. After that it runs on this computer, without the internet, and your sound never leaves it.",
+    "downloadTranslation": "Translating needs the translation model (about {{size}}), downloaded once from Hugging Face. After that it runs on this computer, without the internet.",
+    "overlap_one": "“{{name}}” already has {{count}} subtitle where these clips are. Replace it with the transcription, or keep both?",
+    "overlap_other": "“{{name}}” already has {{count}} subtitles where these clips are. Replace them with the transcription, or keep both?",
+    "replace": "Replace",
+    "keepBoth": "Keep both",
+    "noTranslation": "“{{clip}}” is spoken in {{spoken}}, but auto-translation from {{spoken}} into {{target}} isn't available.\nPut in the {{spoken}} transcription instead?",
+    "useSpoken": "Use {{language}}",
+    "skipClip": "Skip this clip",
+    "added_one": "Added {{count}} subtitle.",
+    "added_other": "Added {{count}} subtitles.",
+    "translatedFrom": "Translated from {{languages}}.",
+    "keptIn": "Kept in {{languages}} (no auto-translation).",
+    "skipped_one": "{{count}} clip skipped.",
+    "skipped_other": "{{count}} clips skipped.",
+    "stoppedAfter_one": "Stopped. The {{count}} subtitle already added stays (Ctrl+Z removes it).",
+    "stoppedAfter_other": "Stopped. The {{count}} subtitles already added stay (Ctrl+Z removes them).",
+    "failed": "Couldn’t finish: {{error}}",
+    "replaceTrack_one": "“{{name}}” already has {{count}} subtitle. Replace it with the translation?",
+    "replaceTrack_other": "“{{name}}” already has {{count}} subtitles. Replace them with the translation?",
+    "translatedTrack_one": "Translated {{count}} subtitle into {{language}}.",
+    "translatedTrack_other": "Translated {{count}} subtitles into {{language}}."
   }
 }

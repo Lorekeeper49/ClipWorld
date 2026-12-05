@@ -18,6 +18,7 @@
 // Subtitle logic shared by the renderer, the main process and tests: lookup, mapping through
 // timeline clips, and reading/writing subtitle file formats. Pure — no DOM, no Node.
 import { type Clip, type SubtitleCue, type SubtitleStyle, type SubtitleTrack, clipEnd, uid } from './model'
+import { LANGUAGE_TABLE, languageOf } from './languages'
 
 const EPS = 1e-6
 
@@ -319,19 +320,21 @@ function sbvTime(t: number): string {
   return `${h}:${pad(m)}:${pad(s)}.${pad(ms, 3)}`
 }
 
-const ISO_TO_BCP: Record<string, string> = {
-  eng: 'en', spa: 'es', fra: 'fr', fre: 'fr', deu: 'de', ger: 'de', ita: 'it', por: 'pt', rus: 'ru', jpn: 'ja', kor: 'ko',
-  zho: 'zh', chi: 'zh', ara: 'ar', hin: 'hi', nld: 'nl', dut: 'nl', swe: 'sv', nor: 'no', dan: 'da', fin: 'fi', pol: 'pl',
-  tur: 'tr', ukr: 'uk', ces: 'cs', cze: 'cs', ell: 'el', gre: 'el', heb: 'he', hun: 'hu', ind: 'id', tha: 'th', vie: 'vi',
-  ron: 'ro', rum: 'ro', und: 'und'
-}
-export const isoToBcp47 = (iso: string): string => ISO_TO_BCP[iso] ?? (iso.length === 2 ? iso : 'und')
+/** A BCP 47 tag for a stored language code ('jpn' -> 'ja'), for formats that want one. */
+export const isoToBcp47 = (iso: string): string => languageOf(iso)?.code ?? (iso.length === 2 ? iso : 'und')
 
-/** Subtitle languages offered in the Subtitles window (ISO 639-2). Their names come from the system, in the app's language. */
-export const LANGUAGES: string[] = [
-  'eng', 'spa', 'fra', 'deu', 'ita', 'por', 'rus', 'jpn', 'kor', 'zho', 'ara', 'hin', 'nld', 'swe', 'nor', 'dan', 'fin', 'pol',
-  'tur', 'ukr', 'ces', 'ell', 'heb', 'hun', 'ind', 'tha', 'vie', 'ron', 'und'
-]
+/**
+ * Subtitle languages offered in the Subtitles window (ISO 639-2): the common ones first, then every other
+ * language the speech or translation model knows. Their names come from the system, in the app's language.
+ */
+export const LANGUAGES: string[] = (() => {
+  const common = [
+    'eng', 'spa', 'fra', 'deu', 'ita', 'por', 'rus', 'jpn', 'kor', 'zho', 'ara', 'hin', 'nld', 'swe', 'nor', 'dan', 'fin', 'pol',
+    'tur', 'ukr', 'ces', 'ell', 'heb', 'hun', 'ind', 'tha', 'vie', 'ron'
+  ]
+  const rest = LANGUAGE_TABLE.map((l) => l.iso).filter((iso) => !common.includes(iso))
+  return [...common, ...rest, 'und']
+})()
 
 // ---------------------------------------------------------------- readers
 

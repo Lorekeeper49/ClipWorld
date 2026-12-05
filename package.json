@@ -17,7 +17,7 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "electron-vite build && node tests/e2e/smoke.mjs && node tests/e2e/convert.mjs && node tests/e2e/subtitles.mjs && node tests/e2e/masks.mjs && node tests/e2e/presets.mjs && node tests/e2e/loops.mjs && node tests/e2e/settings.mjs && node tests/e2e/easing.mjs && node tests/e2e/reverse.mjs && node tests/e2e/voiceover.mjs && node tests/e2e/gif.mjs && node tests/e2e/plugins.mjs && node tests/e2e/i18n.mjs",
+    "test:e2e": "electron-vite build && node tests/e2e/smoke.mjs && node tests/e2e/convert.mjs && node tests/e2e/subtitles.mjs && node tests/e2e/masks.mjs && node tests/e2e/presets.mjs && node tests/e2e/loops.mjs && node tests/e2e/settings.mjs && node tests/e2e/easing.mjs && node tests/e2e/reverse.mjs && node tests/e2e/voiceover.mjs && node tests/e2e/gif.mjs && node tests/e2e/plugins.mjs && node tests/e2e/speech.mjs && node tests/e2e/i18n.mjs",
     "fetch-ffmpeg": "node scripts/fetch-ffmpeg.mjs",
     "package": "electron-vite build && electron-builder --win",
     "package:dir": "electron-vite build && electron-builder --win --dir",
@@ -33,12 +33,25 @@
     },
     "files": [
       "out/**/*",
-      "package.json"
+      "package.json",
+      "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**"
     ],
     "extraResources": [
       {
         "from": "LICENSE",
         "to": "LICENSE.txt"
+      },
+      {
+        "from": "node_modules/@huggingface/transformers/LICENSE",
+        "to": "licenses/transformers.js-LICENSE.txt"
+      },
+      {
+        "from": "node_modules/@huggingface/tokenizers/LICENSE",
+        "to": "licenses/huggingface-tokenizers-LICENSE.txt"
+      },
+      {
+        "from": "node_modules/@huggingface/jinja/LICENSE",
+        "to": "licenses/huggingface-jinja-LICENSE.txt"
       }
     ],
     "fileAssociations": [
@@ -67,7 +80,14 @@
           ]
         }
       ],
-      "artifactName": "${productName}-${version}-win-${arch}.${ext}"
+      "artifactName": "${productName}-${version}-win-${arch}.${ext}",
+      "files": [
+        "out/**/*",
+        "package.json",
+        "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
+        "!node_modules/onnxruntime-node/bin/napi-v6/linux/**",
+        "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**"
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -97,11 +117,21 @@
           ]
         }
       ],
-      "artifactName": "${productName}-${version}-linux-${arch}.${ext}"
+      "artifactName": "${productName}-${version}-linux-${arch}.${ext}",
+      "files": [
+        "out/**/*",
+        "package.json",
+        "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
+        "!node_modules/onnxruntime-node/bin/napi-v6/win32/**"
+      ]
     },
-    "publish": null
+    "publish": null,
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/**"
+    ]
   },
   "devDependencies": {
+    "@huggingface/transformers": "4.3.2",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -125,6 +155,7 @@
     "zustand": "^5.1.0"
   },
   "dependencies": {
-    "i18next": "^27.1.5"
+    "i18next": "^27.1.5",
+    "onnxruntime-node": "1.30.0"
   }
 }

@@ -30,7 +30,7 @@ import { useT } from '../i18n'
 import { bindingFor, shortcutLabel as a } from '../state/shortcuts'
 import { guardUnsaved } from '../state/actions'
 import { projectName, set, useStore } from '../state/store'
-import { useDismiss } from './ui'
+import { Icon, useDismiss } from './ui'
 
 interface Item {
   label?: string
@@ -76,6 +76,9 @@ function Menu({ id, label, items, open, onOpen, onClose, onHover }: {
     </div>
   )
 }
+
+/** The donation page, the same as at the top of the README. */
+export const DONATE_URL = 'https://ko-fi.com/lorekeeper49'
 
 export function MenuBar() {
   const [open, setOpen] = useState<string | null>(null)
@@ -198,6 +201,11 @@ export function MenuBar() {
         <Menu key={id} id={id} label={t(`menu.${id}`)} items={items} open={open === id} onOpen={() => setOpen(id)} onClose={() => setOpen(null)}
           onHover={() => open !== null && setOpen(id)} />
       ))}
+      {/* Optional support for the developer: it unlocks nothing, every feature is free. Opens in the web browser. */}
+      <a className="menubar-donate" href={DONATE_URL} target="_blank" rel="noreferrer" title={t('menu.donateHint')} data-testid="donate-link">
+        <Icon name="heart" size={13} />
+        {t('menu.donate')}
+      </a>
       <span className="menubar-title" data-testid="project-title">{name}{dirty ? ' •' : ''}</span>
       <span className={`menubar-status${ffmpeg ? '' : ' bad'}`}>{ffmpeg ? `ffmpeg ${ffmpeg.split('-')[0]}` : t('app.ffmpegNotFound')}</span>
     </header>

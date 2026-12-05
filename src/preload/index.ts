@@ -84,6 +84,16 @@ const api: Api = {
   onExportProgress: (cb) => on('export:progress', cb),
   showInFolder: (path) => ipcRenderer.invoke('shell:show', path),
 
+  speechModels: () => ipcRenderer.invoke('speech:models'),
+  deleteSpeechModels: () => ipcRenderer.invoke('speech:deleteModels'),
+  speechPrepare: (project, unit) => ipcRenderer.invoke('speech:prepare', project, unit),
+  speechRelease: (id) => ipcRenderer.invoke('speech:release', id),
+  speechDetect: (id, model) => ipcRenderer.invoke('speech:detect', id, model),
+  speechTranscribe: (id, model, language, task) => ipcRenderer.invoke('speech:transcribe', id, model, language, task),
+  speechTranslate: (texts, from, to) => ipcRenderer.invoke('speech:translate', texts, from, to),
+  speechCancel: () => ipcRenderer.invoke('speech:cancel'),
+  onSpeechProgress: (cb) => on('speech:progress', cb),
+
   voiceoverBegin: (projectPath, rate) => ipcRenderer.invoke('voiceover:begin', projectPath, rate),
   voiceoverWrite: (id, samples) => ipcRenderer.invoke('voiceover:write', id, samples),
   voiceoverEnd: (id, rate) => ipcRenderer.invoke('voiceover:end', id, rate),

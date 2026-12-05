@@ -46,7 +46,7 @@ Six dockable panels. Drag tabs to rearrange, split, tab together or float them. 
 | Panel | What it does |
 |---|---|
 | **Media** | Import video, audio and images (GIFs included) by button or drag-and-drop. Each video's audio tracks are extracted automatically and listed under it. Deleting an item also removes every clip that uses it. MP4 plays most smoothly: any other video shows **Convert to MP4**, which writes an MP4 next to the original (streams copied without re-encoding when possible), switches the project to it and leaves the original untouched. |
-| **Subtitles** | Create subtitle tracks (several per project, each with a name, language and style: font, size, colors, outline, background box, position, line width). Add a subtitle at the playhead with **Shift+T**, set its start/end to the playhead with **[** / **]**, edit times and text in the list. Import SRT, VTT, ASS/SSA, SBV, TTML, SAMI, MicroDVD and LRC files, or a subtitle track inside a video. Export any track to SRT, WebVTT, ASS, SSA, SBV, TTML, SAMI, MicroDVD, LRC or a text transcript. **Add to timeline** puts a track into the video as a clip that can be moved, split, stretched, transformed and given effects; tracks not on the timeline are not exported with the video. |
+| **Subtitles** | Create subtitle tracks (several per project, each with a name, language and style: font, size, colors, outline, background box, position, line width). Add a subtitle at the playhead with **Shift+T**, set its start/end to the playhead with **[** / **]**, edit times and text in the list. Import SRT, VTT, ASS/SSA, SBV, TTML, SAMI, MicroDVD and LRC files, or a subtitle track inside a video. Export any track to SRT, WebVTT, ASS, SSA, SBV, TTML, SAMI, MicroDVD, LRC or a text transcript. **Add to timeline** puts a track into the video as a clip that can be moved, split, stretched, transformed and given effects; tracks not on the timeline are not exported with the video. **Auto-transcribe selected clips** writes what is said in the selected audio/video clips into the track, timed and placed where the clips are, translating clips spoken in another language than the track's (and saying when no translation is available). **Translate…** makes a finished track in another language with the same timing. |
 | **Preview** | Always fits the video frame. Transport controls and a 0–100% preview volume that never affects the export. |
 | **Timeline** | Split at the playhead (**Split** button or Ctrl+K), copy/cut/paste/duplicate, snapping, Ctrl+wheel zoom. **Dragging a clip's edge changes its speed** so the clip fills the new length, audio included. Alt+drag an edge to trim instead, or Ctrl+drag to loop the clip so it plays again and again to fill the new length. A negative speed (such as −100%) plays a video or audio clip backwards. A time box on the toolbar (**Ctrl+G**) jumps the playhead to a time typed as `mm:ss:ff`, `mm:ss` or seconds. |
 | **Properties** | Speed (negative plays backwards), pitch and looping for the selected clip: loop count (fractions allowed), loop start and end points, an optional intro (play from the file's start into the loop) and outro (carry on past the loop end to the file's end). A partial last loop crossfades into the outro, with a warning that it may not sound seamless. |
@@ -76,6 +76,8 @@ The project model (`src/shared/model.ts`) has two renderers:
 
 **Optional fast seeking.** If jumping around a video is slow or choppy, click **Optimize for fast seeking** on it in the Media panel. ClipWorld then builds a 720p preview copy with a keyframe every 0.5 s (roughly half a gigabyte per hour of video), in the background, at low priority, in 60-second chunks. The choice is saved in the project and can be stopped or turned off; videos the preview cannot decode at all get the copy automatically. Chunks around the playhead are built first, finished chunks are reused after a restart, and the preview switches to a chunk as soon as it exists. Export always reads the original file. The copy uses NVIDIA NVENC when the driver supports it, otherwise x264. On import, all of a video's audio tracks are extracted in one read of the file.
 
+**Transcription and translation** run on the computer, with [Transformers.js](https://github.com/huggingface/transformers.js) and ONNX Runtime in a separate process (`src/main/speechWorker.ts`, `src/main/speechEngine.ts`). The speech model is OpenAI's Whisper (base, small or large-v3-turbo, chosen in Settings), which also detects the language and translates speech into English; other languages are translated by Meta's M2M-100 (418M). Both are MIT licensed, and are downloaded from Hugging Face on first use (after asking) into the app data folder's `models`. A clip's sound is rendered by the export code, so it's heard exactly as it plays. Language support is in `src/shared/languages.ts`.
+
 Plugins are managed in `src/main/plugins.ts` and run by `src/main/pluginProcess.ts`; the window side, which answers what plugins ask about the project, is `src/renderer/state/plugins.ts`.
 
 Each effect is defined once in `src/shared/effects.ts`. Color filters use the CSS filter-spec maths on both sides, and text and gradient overlays are rasterised by the same canvas code for both, so the export matches the preview.
@@ -85,9 +87,11 @@ Each effect is defined once in `src/shared/effects.ts`. Color filters use the CS
 ```bash
 npm test          # timeline ops, easing, and real-ffmpeg exports checked with ffprobe
 npm run test:e2e  # launches the app and drives import → split → stretch → volume → text/effects → save → export,
-                  # plus subtitles, masks, Convert to MP4, presets, plugins (the example plugins), and a sweep for
-                  # untranslated text in every language
+                  # plus subtitles, masks, Convert to MP4, presets, plugins (the example plugins), automatic
+                  # transcription and translation, and a sweep for untranslated text in every language
 ```
+
+The transcription tests use the downloaded models: set `CW_MODEL_DIR` to a folder holding them, or let them use ClipWorld's own (`%APPDATA%\ClipWorld\models`, `~/.config/ClipWorld/models`). Without the models those tests are skipped. The test recordings in `tests/fixtures` were made with the Windows text-to-speech voices.
 
 ## License
 

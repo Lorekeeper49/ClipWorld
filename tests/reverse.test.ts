@@ -17,7 +17,6 @@
 
 // Reversed clips (negative speed): the time mapping shared by the preview and the export, the timeline
 // operations, and real-ffmpeg exports checked frame by frame and by loudness.
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { runExport } from '../src/main/export'
@@ -28,7 +27,7 @@ import { defaultExportSettings, normalizeExportSettings } from '../src/shared/fo
 import { forwardTime, playAt, reversePieces, virtualAt } from '../src/shared/loop'
 import { type Clip, type MediaItem, type Project, makeClip, newProject, signedSpeed } from '../src/shared/model'
 import { placeMedia, setClipLoop, setClipSpeed, splitAt, trimClip } from '../src/shared/timeline-ops'
-import { TMP, frameColor, info, setupFfmpeg } from './helpers'
+import { TMP, frameColor, info, makeOnce, setupFfmpeg } from './helpers'
 
 // ---------------------------------------------------------------- time mapping
 
@@ -162,13 +161,14 @@ beforeAll(async () => {
   // Each second of the file has its own color and loudness, so a frame or a stretch of sound tells which
   // part of the file is playing.
   const file = join(TMP, 'loop_source.mkv')
-  if (!existsSync(file)) {
+  {
     const graph =
       SECOND_COLORS.map((c, i) => `color=c=${c}:s=160x90:r=30:d=1[v${i}]`).join(';') + ';' +
       SECOND_LEVELS.map((l, i) => `sine=f=${300 + 200 * i}:d=1:sample_rate=48000,volume=${l * 8}[a${i}]`).join(';') + ';' +
       `${SECOND_COLORS.map((_, i) => `[v${i}][a${i}]`).join('')}concat=n=4:v=1:a=1[v][a]`
-    await ffmpeg(['-loglevel', 'error', '-y', '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
-      '-c:v', 'ffv1', '-pix_fmt', 'bgr0', '-c:a', 'pcm_s16le', file])
+    // loops.test.ts makes the same file, maybe at the same moment: makeOnce keeps that safe.
+    await makeOnce(file, ['-loglevel', 'error', '-y', '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
+      '-c:v', 'ffv1', '-pix_fmt', 'bgr0', '-c:a', 'pcm_s16le'])
   }
   src = await probeMedia(file)
 })

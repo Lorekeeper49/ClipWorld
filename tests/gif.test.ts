@@ -17,7 +17,6 @@
 
 // Transparent GIF export: a see-through background, a color made see-through (tolerance, feather), no
 // trails from earlier frames, and settings saved before GIF transparency existed.
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { runExport } from '../src/main/export'
@@ -27,7 +26,7 @@ import type { Caps } from '../src/shared/filtergraph'
 import { type ExportSettings, type GifTransparency, defaultExportSettings, normalizeExportSettings } from '../src/shared/formats'
 import { type MediaItem, type Project, newProject } from '../src/shared/model'
 import { placeMedia } from '../src/shared/timeline-ops'
-import { TMP, setupFfmpeg } from './helpers'
+import { TMP, makeOnce, setupFfmpeg } from './helpers'
 
 let caps: Caps
 let screen: MediaItem
@@ -37,10 +36,8 @@ beforeAll(async () => {
   caps = await usableCapabilities()
   // A red square sliding across a green screen, 2 s.
   const file = join(TMP, 'greenscreen.mkv')
-  if (!existsSync(file)) {
-    await ffmpeg(['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x00ff00:s=160x90:r=25:d=2', '-f', 'lavfi', '-i', 'color=c=red:s=30x30:r=25:d=2',
-      '-filter_complex', "[0][1]overlay=x='t*60':y=30", '-c:v', 'ffv1', file])
-  }
+  await makeOnce(file, ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x00ff00:s=160x90:r=25:d=2', '-f', 'lavfi', '-i', 'color=c=red:s=30x30:r=25:d=2',
+    '-filter_complex', "[0][1]overlay=x='t*60':y=30", '-c:v', 'ffv1'])
   screen = await probeMedia(file)
 })
 

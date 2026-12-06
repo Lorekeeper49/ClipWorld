@@ -17,7 +17,6 @@
 
 // Looping clips: the loop arithmetic, the timeline operations (Ctrl+drag, Properties changes, split,
 // trim), and real-ffmpeg exports checked frame by frame and by loudness.
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { runExport } from '../src/main/export'
@@ -30,7 +29,7 @@ import {
 } from '../src/shared/loop'
 import { type Clip, type MediaItem, type Project, clipEnd, makeClip, makeTrack, newProject } from '../src/shared/model'
 import { loopClip, placeMedia, setClipLoop, splitAt, stretchClip, trimClip } from '../src/shared/timeline-ops'
-import { TMP, frameColor, info, setupFfmpeg } from './helpers'
+import { TMP, frameColor, info, makeOnce, setupFfmpeg } from './helpers'
 
 const loop = (l: Partial<ClipLoop>): ClipLoop => ({ start: 1, end: 2, count: 1, intro: false, outro: false, crossfade: 0.5, ...l })
 
@@ -205,15 +204,14 @@ beforeAll(async () => {
   // Each second of the file has its own color and its own loudness, so any frame or stretch of sound
   // tells which part of the file is playing.
   const file = join(TMP, 'loop_source.mkv')
-  if (!existsSync(file)) {
-    const video = SECOND_COLORS.map((c) => `color=c=${c}:s=160x90:r=30:d=1`).join('[v];')
+  {
     const graph =
       SECOND_COLORS.map((c, i) => `color=c=${c}:s=160x90:r=30:d=1[v${i}]`).join(';') + ';' +
       SECOND_LEVELS.map((l, i) => `sine=f=${300 + 200 * i}:d=1:sample_rate=48000,volume=${l * 8}[a${i}]`).join(';') + ';' +
       `${SECOND_COLORS.map((_, i) => `[v${i}][a${i}]`).join('')}concat=n=4:v=1:a=1[v][a]`
-    void video
-    await ffmpeg(['-loglevel', 'error', '-y', '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
-      '-c:v', 'ffv1', '-pix_fmt', 'bgr0', '-c:a', 'pcm_s16le', file])
+    // reverse.test.ts makes the same file, maybe at the same moment: makeOnce keeps that safe.
+    await makeOnce(file, ['-loglevel', 'error', '-y', '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
+      '-c:v', 'ffv1', '-pix_fmt', 'bgr0', '-c:a', 'pcm_s16le'])
   }
   src = await probeMedia(file)
 })

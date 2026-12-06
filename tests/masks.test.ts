@@ -16,18 +16,17 @@
  */
 
 // Mask effects in the export: color, image and difference (clone) masks, with real ffmpeg.
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { runExport } from '../src/main/export'
-import { ffmpeg, usableCapabilities } from '../src/main/ffmpeg'
+import { usableCapabilities } from '../src/main/ffmpeg'
 import { probeMedia } from '../src/main/probe'
 import { makeEffect } from '../src/shared/effects'
 import type { Caps } from '../src/shared/filtergraph'
 import { defaultExportSettings, normalizeExportSettings } from '../src/shared/formats'
 import { type EffectInstance, type MediaItem, type Project, newProject } from '../src/shared/model'
 import { addTrack, placeMedia } from '../src/shared/timeline-ops'
-import { TMP, frameColor, setupFfmpeg } from './helpers'
+import { TMP, frameColor, makeOnce, setupFfmpeg } from './helpers'
 
 let caps: Caps
 const m: Record<string, MediaItem> = {}
@@ -35,7 +34,7 @@ const q = ['-loglevel', 'error', '-y']
 
 async function make(name: string, args: string[]): Promise<string> {
   const file = join(TMP, name)
-  if (!existsSync(file)) await ffmpeg([...q, ...args, file])
+  await makeOnce(file, [...q, ...args])
   return file
 }
 

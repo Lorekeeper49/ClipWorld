@@ -17,18 +17,17 @@
 
 // Crop and custom easing curves in real exports: cropped edges show what's underneath, a crop animates
 // with the transform's easing, and a custom curve moves a clip where the curve says.
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { runExport } from '../src/main/export'
-import { ffmpeg, usableCapabilities } from '../src/main/ffmpeg'
+import { usableCapabilities } from '../src/main/ffmpeg'
 import { probeMedia } from '../src/main/probe'
 import { evalCurve, fixCurve } from '../src/shared/easing'
 import type { Caps } from '../src/shared/filtergraph'
 import { defaultExportSettings, normalizeExportSettings } from '../src/shared/formats'
 import { type EaseCurve, type MediaItem, type Project, newProject } from '../src/shared/model'
 import { addTrack, placeMedia } from '../src/shared/timeline-ops'
-import { TMP, frameColor, setupFfmpeg } from './helpers'
+import { TMP, frameColor, makeOnce, setupFfmpeg } from './helpers'
 
 let caps: Caps
 const m: Record<string, MediaItem> = {}
@@ -38,7 +37,7 @@ beforeAll(async () => {
   caps = await usableCapabilities()
   const make = async (name: string, args: string[]) => {
     const file = join(TMP, name)
-    if (!existsSync(file)) await ffmpeg(['-loglevel', 'error', '-y', ...args, file])
+    await makeOnce(file, ['-loglevel', 'error', '-y', ...args])
     return file
   }
   m.red = await probeMedia(await make('crop_red.mkv', ['-f', 'lavfi', '-i', 'color=c=red:s=320x180:r=30:d=3', '-c:v', 'ffv1', '-pix_fmt', 'bgr0']))

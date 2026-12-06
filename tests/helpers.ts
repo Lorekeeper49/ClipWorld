@@ -15,8 +15,8 @@
  * see <https://www.gnu.org/licenses/>.
  */
 
-import { existsSync, mkdirSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { basename, dirname, join, resolve } from 'node:path'
 import { ffmpeg, findFfmpeg, ffprobeJson, getFfmpegPaths, run, setFfmpegPaths, vendorDirs } from '../src/main/ffmpeg'
 
 export const ROOT = resolve(__dirname, '..')
@@ -37,6 +37,23 @@ export interface Fixtures {
   overlay: string
 }
 
+/**
+ * Makes a file with ffmpeg unless it exists. Test files run at the same time and share these files, so
+ * each is written under a name of its own and renamed into place only when complete: another test must
+ * never read one that ffmpeg is still writing (a Matroska file only gets its duration when it's closed).
+ */
+export async function makeOnce(path: string, args: string[]): Promise<void> {
+  if (existsSync(path)) return
+  const part = join(dirname(path), `part-${process.pid}-${Math.random().toString(36).slice(2)}-${basename(path)}`)
+  await ffmpeg([...args, part])
+  try {
+    renameSync(part, path)
+  } catch {
+    // Another test made it first (and Windows may have it open): theirs is just as good.
+    rmSync(part, { force: true })
+  }
+}
+
 /** Generates small synthetic media files once. */
 export async function fixtures(): Promise<Fixtures> {
   const f: Fixtures = {
@@ -47,20 +64,16 @@ export async function fixtures(): Promise<Fixtures> {
     overlay: join(TMP, 'overlay.png')
   }
   const q = ['-loglevel', 'error', '-y']
-  if (!existsSync(f.video)) {
-    await ffmpeg([
-      ...q, '-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=30:d=6', '-f', 'lavfi', '-i', 'sine=f=440:d=6',
-      '-f', 'lavfi', '-i', 'sine=f=880:d=6', '-map', '0:v', '-map', '1:a', '-map', '2:a',
-      '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac',
-      '-metadata:s:a:0', 'title=Game', '-metadata:s:a:1', 'title=Mic', f.video
-    ])
-  }
-  if (!existsSync(f.tone)) await ffmpeg([...q, '-f', 'lavfi', '-i', 'sine=f=1000:d=5', f.tone])
-  if (!existsSync(f.image)) await ffmpeg([...q, '-f', 'lavfi', '-i', 'testsrc=s=400x300', '-frames:v', '1', f.image])
-  if (!existsSync(f.gif)) await ffmpeg([...q, '-f', 'lavfi', '-i', 'testsrc=s=160x120:r=10:d=2', f.gif])
-  if (!existsSync(f.overlay)) {
-    await ffmpeg([...q, '-f', 'lavfi', '-i', 'color=c=red@0.5:s=200x100,format=rgba', '-frames:v', '1', f.overlay])
-  }
+  await makeOnce(f.video, [
+    ...q, '-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=30:d=6', '-f', 'lavfi', '-i', 'sine=f=440:d=6',
+    '-f', 'lavfi', '-i', 'sine=f=880:d=6', '-map', '0:v', '-map', '1:a', '-map', '2:a',
+    '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac',
+    '-metadata:s:a:0', 'title=Game', '-metadata:s:a:1', 'title=Mic'
+  ])
+  await makeOnce(f.tone, [...q, '-f', 'lavfi', '-i', 'sine=f=1000:d=5'])
+  await makeOnce(f.image, [...q, '-f', 'lavfi', '-i', 'testsrc=s=400x300', '-frames:v', '1'])
+  await makeOnce(f.gif, [...q, '-f', 'lavfi', '-i', 'testsrc=s=160x120:r=10:d=2'])
+  await makeOnce(f.overlay, [...q, '-f', 'lavfi', '-i', 'color=c=red@0.5:s=200x100,format=rgba', '-frames:v', '1'])
   return f
 }
 

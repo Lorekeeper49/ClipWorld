@@ -19,6 +19,7 @@
 // in the export, and the real example plugins (JavaScript, TypeScript, Python, Lua) talking to ClipWorld.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { EFFECTS, EFFECT_MAP, makeEffect, setPluginEffects } from '@shared/effects'
@@ -30,15 +31,15 @@ import {
 import { defaultExportSettings } from '@shared/formats'
 import { placeMedia } from '@shared/timeline-ops'
 import { runExport } from '../src/main/export'
-import { ffmpeg, usableCapabilities } from '../src/main/ffmpeg'
+import { usableCapabilities } from '../src/main/ffmpeg'
 import { probeMedia } from '../src/main/probe'
 import { PluginProcess, launchSpec } from '../src/main/pluginProcess'
-import { TMP, frameColor, setupFfmpeg } from './helpers'
+import { TMP, frameColor, makeOnce, setupFfmpeg } from './helpers'
 
 const ROOT = join(__dirname, '..')
 const EXAMPLES = join(ROOT, 'plugins', 'examples')
-/** The Node.js inside Electron, as the app runs plugins (it runs TypeScript directly). path.txt says where it is on this system. */
-const ELECTRON = join(ROOT, 'node_modules', 'electron', 'dist', readFileSync(join(ROOT, 'node_modules', 'electron', 'path.txt'), 'utf8').trim())
+/** The Node.js inside Electron, as the app runs plugins (it runs TypeScript directly). The electron package names it, downloading it first if needed. */
+const ELECTRON: string = createRequire(__filename)('electron')
 const NODE = { cmd: ELECTRON, env: { ELECTRON_RUN_AS_NODE: '1' } }
 const hasLua = interpreterCandidates('lua', process.platform).some((c) => spawnSync(c[0], [...c.slice(1), '-v']).status === 0)
 
@@ -139,7 +140,7 @@ describe('plugin effects', () => {
     setPluginEffects(pluginEffectDefs([{ manifest: example('film-effects-ts') }]))
     // A red video, turned gray by the filter a plugin gave.
     const red = join(TMP, 'red.mkv')
-    if (!existsSync(red)) await ffmpeg(['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=160x90:r=25:d=1', '-c:v', 'ffv1', red])
+    await makeOnce(red, ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=160x90:r=25:d=1', '-c:v', 'ffv1'])
     const p = newProject()
     p.settings = { width: 160, height: 90, fps: 25 }
     const media = await probeMedia(red)

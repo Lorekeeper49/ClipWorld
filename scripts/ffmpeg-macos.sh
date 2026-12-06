@@ -160,7 +160,22 @@ cd "$src/x265"
 { echo '#include <cstdint>'; cat source/dynamicHDR10/json11/json11.cpp; } > json11.cpp && mv json11.cpp source/dynamicHDR10/json11/json11.cpp
 cmake -S source -B build "${cmake_args[@]}" -DENABLE_SHARED=OFF -DENABLE_CLI=OFF -DCMAKE_ASM_NASM_FLAGS=-w-macro-params-legacy
 cmake --build build -j "$jobs" && cmake --install build
-# A static x265 needs the C++ library linked in after it.
+# x265 writes its pkg-config file only when git can name the release it was tagged as, and a copy of
+# a single commit has no tags: write it here. A static x265 needs the C++ library linked in after it.
+if [ ! -f "$prefix/lib/pkgconfig/x265.pc" ]; then
+  cat > "$prefix/lib/pkgconfig/x265.pc" <<EOF
+prefix=$prefix
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: x265
+Description: H.265/HEVC video encoder
+Version: 0.0+$(pin git.x265.commit | cut -c1-7)
+Libs: -L\${libdir} -lx265
+Libs.private: -lc++
+Cflags: -I\${includedir}
+EOF
+fi
 grep -q '^Libs.private:.*-lc++' "$prefix/lib/pkgconfig/x265.pc" || echo "Libs.private: -lc++" >> "$prefix/lib/pkgconfig/x265.pc"
 
 echo "=== libvpx"

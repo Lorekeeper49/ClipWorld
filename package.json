@@ -1,7 +1,7 @@
 {
   "name": "clipworld",
   "productName": "ClipWorld",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A smooth, ffmpeg-powered video editor",
   "author": "ClipWorld",
   "license": "GPL-3.0-or-later",

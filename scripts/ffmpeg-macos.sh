@@ -234,8 +234,10 @@ ffmpeg_options=(
   --disable-debug --disable-doc --disable-ffplay
 )
 cd "$src/ffmpeg"
+# Linked in by hand: the C++ library (x265, Rubber Band), Accelerate (Rubber Band), and macOS's iconv,
+# which is its own library there and which configure leaves out.
 ./configure --prefix="$prefix" --cc=clang --cxx=clang++ \
-  --extra-cflags="-I$prefix/include" --extra-ldflags="-L$prefix/lib" --extra-libs="-lc++ -framework Accelerate" \
+  --extra-cflags="-I$prefix/include" --extra-ldflags="-L$prefix/lib" --extra-libs="-lc++ -liconv -framework Accelerate" \
   "${ffmpeg_options[@]}"
 make -j"$jobs"
 
